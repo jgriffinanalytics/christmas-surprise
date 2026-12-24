@@ -17,6 +17,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 @keyframes in{from{transform:translateY(60px) scale(.9);opacity:0}}
 #msg{margin:0}
 #panel.final #msg{font-size:clamp(13px,3.8vw,16px);line-height:1.7;min-height:6.8em}
+#more{position:absolute;right:18px;bottom:16px;font-size:13px;color:#b5372f;animation:nudge .9s steps(2) infinite}
+#more::after{content:'';display:inline-block;margin-left:8px;border:6px solid transparent;border-top-color:currentColor;border-bottom:0;vertical-align:2px}
+@keyframes nudge{50%{transform:translateY(4px)}}
 #acts{display:flex;flex-direction:column;gap:6px}
 #panel.final #acts{flex-direction:row}
 button{font:inherit;font-size:13px;min-height:44px;padding:0 12px;border:3px solid #23264a;background:#ffd166;color:#23264a;border-radius:0;cursor:pointer;text-align:left;touch-action:manipulation}
@@ -26,11 +29,11 @@ button:focus-visible{outline:3px solid #d8433b;outline-offset:1px}
 @keyframes pulse{50%{transform:translateY(-5px)}}
 #snd{position:absolute;right:8px;top:8px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#fffdf2}
 #snd.off path+path{display:none}
-@media(prefers-reduced-motion:reduce){#big,#panel.in{animation:none}}
+@media(prefers-reduced-motion:reduce){#big,#panel.in,#more{animation:none}}
 </style></head><body>
 <main id="stage">
 <canvas id="cv" role="img" aria-label="A retro pixel-art game"></canvas>
-<section id="panel" hidden><p id="msg" aria-live="polite"></p><div id="acts"></div></section>
+<section id="panel" hidden><p id="msg" aria-live="polite"></p><div id="acts"></div><span id="more" hidden>Tap</span></section>
 <button id="big">Tap to begin game</button>
 <button id="snd" aria-label="Sound on or off" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#23264a" stroke-width="2.5"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#23264a"/><path d="M16 9q3 3 0 6M19 6q5 6 0 12"/></svg></button>
 </main>
@@ -47,13 +50,15 @@ const GIFT_TAG=true, TAG=['To: Kori','Merry Christmas!','Love, Jack']; // set GI
 const HERO='SHUCKLE', FOE='CLOGG', FINAL="You won a REAL Shuckle plushie! He's hiding near his natural habitat. Go find him!", HINT='Look around the rocks and shady spots near the water.';
 
 /* ---------- sound: every tune and effect is synthesised here ---------- */
-let AC=null,master,musicBus,song=null,muted=false;
+let AC=null,master,sfxBus,song=null,muted=false;
 function audioOn(){
  if(AC){AC.resume();return}
  const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  AC=new C(); master=AC.createGain(); master.gain.value=muted?0:.5; master.connect(AC.destination);
- musicBus=AC.createGain(); musicBus.gain.value=.5; musicBus.connect(master); AC.resume();
+ // Everything passes through a gentle limiter, so small phone speakers never distort.
+ const lim=AC.createDynamicsCompressor();lim.threshold.value=-16;lim.ratio.value=8;lim.attack.value=.004;lim.release.value=.15;master.disconnect();master.connect(lim).connect(AC.destination);
+ const soft=AC.createBiquadFilter();soft.type='lowpass';soft.frequency.value=4200;sfxBus=AC.createGain();sfxBus.gain.value=.6;sfxBus.connect(soft).connect(master);AC.resume();
 }
 const hz=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*2**(({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0))/12+(+m[3]-4))};
 function tone(f,d,{type='square',v=.2,to,at=0,bus,vib=0}={}){
@@ -61,17 +66,17 @@ function tone(f,d,{type='square',v=.2,to,at=0,bus,vib=0}={}){
  o.type=type;o.frequency.setValueAtTime(f,t); if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
  if(vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=7;lg.gain.value=vib;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+d)}
  a.gain.setValueAtTime(v,t);a.gain.setValueAtTime(v,t+d*.6);a.gain.exponentialRampToValueAtTime(.001,t+d);
- o.connect(a).connect(bus||master);o.start(t);o.stop(t+d+.02);
+ o.connect(a).connect(bus||sfxBus);o.start(t);o.stop(t+d+.02);
 }
 let nbuf;
 function noise(d,{v=.3,f=1200,to,at=0,bus,type='lowpass'}={}){
  if(!AC)return; if(!nbuf){nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const x=nbuf.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
  const t=AC.currentTime+at,s=AC.createBufferSource(),q=AC.createBiquadFilter(),a=AC.createGain();
  s.buffer=nbuf;s.loop=true;q.type=type;q.frequency.setValueAtTime(f,t);if(to)q.frequency.exponentialRampToValueAtTime(to,t+d);
- a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(a).connect(bus||master);s.start(t);s.stop(t+d);
+ a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(a).connect(bus||sfxBus);s.start(t);s.stop(t+d);
 }
 const S={
- tap:()=>tone(660,.07,{to:990,v:.15}), blip:()=>tone(520,.03,{v:.05}),
+ tap:()=>tone(660,.07,{to:990,v:.15}), blip:()=>tone(520,.03,{v:.05,type:'triangle'}), next:()=>tone(620,.05,{to:780,v:.08,type:'triangle'}),
  hit:()=>{noise(.22,{v:.5,f:2200,to:200});tone(190,.18,{to:60,v:.3})},
  big:()=>{noise(.8,{v:.7,f:1800,to:90});tone(130,.6,{to:32,v:.45,type:'triangle'})},
  rock:()=>{noise(.12,{v:.4,f:900,to:200});tone(140,.09,{to:70,v:.22})},
@@ -90,34 +95,40 @@ const S={
  zoom:()=>{tone(300,.7,{to:1900,v:.14,type:'sawtooth'});S.whoosh()},
  jump:()=>tone(330,.16,{to:760,v:.14}), land:()=>noise(.06,{v:.14,f:500}),
  ow:()=>{tone(330,.25,{to:110,v:.25,type:'sawtooth'});noise(.15,{v:.3,f:1200})},
- cnt:h=>tone(h?1046:523,h?.4:.15,{v:.2}), pop:()=>{noise(.35,{v:.22,f:3500,to:300});tone(rnd(700,1100),.12,{to:200,v:.08})},
+ cnt:h=>tone(h?1046:523,h?.4:.15,{v:.2}), pop:()=>noise(.3,{v:.09,f:1800,to:300}),
  trophy:()=>['F4','A4','C5','F5','A5','C6','F6'].forEach((n,i)=>tone(hz(n),i>5?.8:.18,{v:.15,at:i*.09}))
 };
 // Tunes: one token per eighth note, "." rests. Chord roots drive the bass and arpeggio, one per bar.
 const TUNES={
- battle:{bpm:172,min:1,roots:['A2','F2','G2','E2','A2','F2','D2','E2'],thirds:[3,4,4,4,3,4,3,4],mel:
+ battle:{bpm:136,roots:['A2','F2','G2','E2','A2','F2','D2','E2'],thirds:[3,4,4,4,3,4,3,4],mel:
  'A4 . C5 E5 . D5 C5 B4 C5 . A4 F4 . A4 C5 . B4 . D5 G5 . F5 D5 B4 G#4 . B4 E5 D5 . B4 G#4 E5 . A5 . G5 E5 C5 D5 F5 E5 C5 . A4 . C5 F5 D5 . F5 A5 . G5 F5 D5 E5 . G#5 . B5 . . .'},
- race:{bpm:158,roots:['F2','Bb2','C3','F2','D2','Bb2','C3','F2'],thirds:[4,4,4,4,3,4,4,4],mel:
+ race:{bpm:146,roots:['F2','Bb2','C3','F2','D2','Bb2','C3','F2'],thirds:[4,4,4,4,3,4,4,4],mel:
  'C5 . A4 C5 F5 . C5 . D5 . Bb4 D5 F5 D5 . . E5 . C5 E5 G5 . E5 . F5 E5 C5 A4 . . C5 . D5 . F5 D5 A4 . D5 . Bb4 C5 D5 F5 . D5 . . E5 D5 C5 . G4 . C5 . F5 . . . C5 D5 E5 .'},
- love:{bpm:92,roots:['F2','A2','Bb2','C3'],thirds:[4,3,4,4],mel:
+ love:{bpm:84,roots:['F2','A2','Bb2','C3'],thirds:[4,3,4,4],mel:
  'C5 . . F5 E5 . C5 . E5 . . C5 A4 . . . D5 . . F5 A5 . G5 F5 G5 . E5 . C5 . . .'},
- win:{bpm:112,roots:['F2','D2','Bb2','C3'],thirds:[4,3,4,4],mel:
+ win:{bpm:104,roots:['F2','D2','Bb2','C3'],thirds:[4,3,4,4],mel:
  'A4 . C5 . F5 . E5 C5 D5 . . A4 F4 . A4 . Bb4 . D5 . F5 . D5 Bb4 C5 . E5 . G5 . . .'}
 };
-function music(name){song=name&&AC?{...TUNES[name],m:TUNES[name].mel.split(/\s+/),i:0,next:AC.currentTime+.06}:null}
+// Three clean parts: one melody note at a time, a simple bass, and a light beat.
+// Each tune has its own channel, which fades out before the next tune begins.
+function music(name,delay=.12){
+ if(song){const b=song.bus.gain,n=AC.currentTime;b.cancelScheduledValues(n);b.setValueAtTime(b.value,n);b.linearRampToValueAtTime(0,n+.09);const old=song.bus;setTimeout(()=>old.disconnect(),400);song=null}
+ if(!name||!AC)return;
+ const bus=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2000;bus.gain.value=.42;bus.connect(lp).connect(master);
+ song={...TUNES[name],m:TUNES[name].mel.split(/\s+/),i:0,next:AC.currentTime+delay,bus};
+}
 setInterval(()=>{
  if(!song||!AC||AC.state!=='running')return;
- if(song.next<AC.currentTime-.3)song.next=AC.currentTime+.05;
- while(song.next<AC.currentTime+.14){
-  const d=30/song.bpm,i=song.i++%song.m.length,b=i>>3,k=i%8,at=Math.max(0,song.next-AC.currentTime),r=hz(song.roots[b]),n=song.m[i],o={at,bus:musicBus};
-  if(n!=='.')tone(hz(n),d*1.5,{...o,v:.17});
-  tone(r*(k%2?2:1),d*.85,{...o,v:.3,type:'triangle'});
-  tone(r*4*2**([0,song.thirds[b],7,12][k%4]/12),d*.4,{...o,v:.05});
-  if(k%4===0)tone(120,.09,{...o,to:45,v:.45,type:'sine'});
-  if(k%4===2)noise(.09,{...o,v:.2,f:1800,type:'highpass'}); else noise(.025,{...o,v:.08,f:6000,type:'highpass'});
+ if(song.next<AC.currentTime-.2)song.next=AC.currentTime+.05;
+ while(song.next<AC.currentTime+.2){
+  const {m,roots,bus}=song,d=30/song.bpm,i=song.i++%m.length,k=i%8,at=Math.max(0,song.next-AC.currentTime),root=hz(roots[i>>3])*2;
+  if(m[i]!=='.'){let len=1;while(len<3&&m[(i+len)%m.length]==='.')len++;tone(hz(m[i]),d*len*.88,{at,bus,v:.2})}
+  if(k%2===0)tone(root*(k===4?1.4983:1),d*1.5,{at,bus,v:.24,type:'triangle'});
+  if(k%4===0)tone(170,.07,{at,bus,to:60,v:.2,type:'sine'});
+  if(k%4===2)noise(.05,{at,bus,v:.09,f:1500,type:'bandpass'});
   song.next+=d;
  }
-},30);
+},40);
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
 $('snd').onclick=e=>{muted=!muted;audioOn();if(master)master.gain.value=muted?0:.5;$('snd').classList.toggle('off',muted);$('snd').setAttribute('aria-pressed',!muted)};
 
@@ -271,15 +282,17 @@ const prop=draw=>{const p={draw};props.push(p);return()=>{props=props.filter(q=>
 let skip=null,typing=null;
 function panel(on){const p=$('panel');if(on&&p.hidden){p.hidden=false;p.classList.remove('in');p.offsetWidth;p.classList.add('in')}else if(!on)p.hidden=true}
 function type(text){return new Promise(res=>{const m=$('msg');m.setAttribute('aria-label',text);let n=0;skip=()=>{n=text.length};
- typing=dt=>{const was=n|0;n=Math.min(text.length,n+dt*42);if((n|0)!==was||n>=text.length){m.textContent=text.slice(0,n|0);if((n|0)%3===0)S.blip()}if(n>=text.length){typing=null;skip=null;res()}}})}
-async function say(text,hold=1){panel(true);$('acts').replaceChildren();await type(text);await Promise.race([wait(hold),new Promise(r=>skip=r)]);skip=null}
+ typing=dt=>{const was=n|0;n=Math.min(text.length,n+dt*34);if((n|0)!==was||n>=text.length){m.textContent=text.slice(0,n|0);}if(n>=text.length){typing=null;skip=null;res()}}})}
+// Story text never moves on by itself: the first tap finishes the line, the next one continues.
+async function tapOn(){$('more').hidden=false;await wait(.2);await new Promise(res=>skip=res);skip=null;$('more').hidden=true;S.next()}
+async function say(text){panel(true);$('acts').replaceChildren();$('more').hidden=true;await type(text);await tapOn()}
 const choose=list=>new Promise(res=>{const b=list.map(([label,used,val])=>{const e=document.createElement('button');e.textContent=label;e.disabled=used;e.onclick=()=>{S.tap();$('acts').replaceChildren();res(val)};return e});$('acts').replaceChildren(...b)});
 const bigBtn=label=>new Promise(res=>{const b=$('big');b.textContent=label;b.hidden=false;b.onclick=()=>{b.hidden=true;audioOn();S.tap();res()}});
 
 /* ---------- battle ---------- */
 async function hurt(who,to,n){
  const f=who.hp,x=who.x;nums.push({x:who.x,y:who.y-52,n,t:0});
- await tween(.75,t=>{who.fl=t<1&&(t*4|0)%2===0?1:0;who.x=x+sin(t*38)*4*(1-t);who.hp=lerp(f,to,t)},E.lin);who.x=x;who.fl=0;
+ await tween(1,t=>{who.fl=t<1&&(t*4|0)%2===0?1:0;who.x=x+sin(t*38)*4*(1-t);who.hp=lerp(f,to,t)},E.lin);who.x=x;who.fl=0;
 }
 const MOVES={
  pebble:{name:'PEBBLE STORM',async go(){
@@ -339,35 +352,34 @@ async function battle(){
  light(.5);await tween(.7,t=>iris=1-t,E.out);
  await tween(.8,t=>foe.x=lerp(250,134,t),E.out);S.goo();kick(3);
  await tween(.35,t=>{foe.sy=1+.12*sin(t*PI*2)*(1-t)});
- await say(`${FOE} oozed out of the pool filter!`,1.1);
- await say('It wants to ruin Christmas! But wait...',.9);
+ await say(`${FOE} oozed out of the pool filter!`);
+ await say('It wants to ruin Christmas! But wait...');
  // The mystery present.
  box.vis=true;box.s=1.8;S.fall();await tween(.45,t=>{box.x=hero.x;box.y=lerp(-50,footB()-2,t)},E.in);S.rock();kick(5);burst(box.x,footB(),14,['#f6e9cd','#e8d5b0'],{v:60});
- say('A mystery present! Something is moving inside...',9);
- for(let k=0;k<3;k++){await wait(.35);S.shake();await tween(.35,t=>{box.rot=sin(t*PI*4)*.2*(1-t)*(k+1)/2},E.lin)}
+ await say('A mystery present! Something is moving inside...');
+ for(let k=0;k<3;k++){await type(['Tap to open it!','It is shaking! Tap again!','Almost open! One more!'][k]);await tapOn();S.shake();await tween(.45,t=>{box.rot=sin(t*PI*4)*.2*(1-t)*(k+1)/2},E.lin)}
  let q=0;const beams=prop(()=>{g.save();g.translate(box.x,footB()-24);g.rotate(G.time*.6);g.globalAlpha=q*.8;for(let i=0;i<10;i++){g.rotate(PI/5);g.fillStyle=i%2?'#fff3b0':'#ffd166';g.beginPath();g.moveTo(0,0);g.lineTo(-12,-130*q);g.lineTo(12,-130*q);g.fill()}g.restore();g.globalAlpha=1});
  tone(200,.7,{to:1200,v:.15});await tween(.7,t=>{q=t;box.s=1.8+t*.5;box.rot=sin(t*40)*.08},E.in);
  light(1);S.reveal();kick(6);box.vis=false;hero.vis=true;hero.x=box.x;hero.y=footB();
  burst(hero.x,hero.y-30,60,['#ffd166','#e2574c','#5fd3a6','#fff','#7ab8ff'],{v:150,up:40,s:3.5,l:1.4});
  await tween(.6,t=>{hero.s=t;hero.fl=t<.6?1:0;hero.y=footB()-sin(t*PI)*26},E.back);hero.s=1;hero.fl=0;hero.y=footB();S.land();
  tween(.6,t=>q=1-t).then(beams);
- if(skip)skip();if(skip)skip();
- await say(`Surprise! It's ${HERO}!`,1.2);
+ await say(`Surprise! It's ${HERO}!`);
  tween(.4,t=>hud=t,E.out);
  const used={},foeHp=[69,37,0],heroHp=[51,6],dmg=[31,32,37],back=[49,45];
  for(let turn=0;turn<3;turn++){
   panel(true);$('acts').replaceChildren();await type(turn===2?'Last chance! Finish it!':turn?'Careful! Pick a move!':'Pick a move!');
   const k=await choose(Object.entries(MOVES).map(([k,m])=>[m.name,!!used[k],k]));used[k]=1;
-  await say(`${HERO} used ${MOVES[k].name}!`,.15);
+  await say(`${HERO} used ${MOVES[k].name}!`);
   await MOVES[k].go();S.hit();await hurt(foe,foeHp[turn],dmg[turn]);
-  await say(turn===2?'A knockout blow!':turn?`${FOE} is wobbling, but still up!`:'A solid hit!',.6);
+  await say(turn===2?'A knockout blow!':turn?`${FOE} is wobbling, but still up!`:'A solid hit!');
   if(turn===2)break;
-  const f=FOEMOVES[turn];await say(`${FOE} used ${f.name}!`,.15);await f.go();kick(8);light(.4,'#ffb3a8');S.big();await hurt(hero,heroHp[turn],back[turn]);
-  await say(turn?`${HERO} is barely hanging on!`:'Ouch! That really hurt!',.8);
+  const f=FOEMOVES[turn];await say(`${FOE} used ${f.name}!`);await f.go();kick(8);light(.4,'#ffb3a8');S.big();await hurt(hero,heroHp[turn],back[turn]);
+  await say(turn?`${HERO} is barely hanging on!`:'Ouch! That really hurt!');
  }
  music(null);S.faint();
  await tween(1.3,t=>{foe.sink=t;foe.sx=1+t*.6;foe.a=1-t*t;if(Math.random()<.4)burst(foe.x+rnd(-20,20),foe.y-6,1,['#6fcf5f','#d9fbff'],{v:30,g:-60})},E.in);foe.vis=false;
- S.win();await say(`${FOE} went down the drain! ${HERO} wins by a whisker!`,1.3);
+ S.win();await say(`${FOE} went down the drain! ${HERO} wins by a whisker!`);
  for(let i=0;i<2;i++){await tween(.32,t=>hero.y=footB()-sin(t*PI)*14,E.lin);S.land()}
  tween(.4,t=>hud=1-t);
 }
@@ -376,7 +388,7 @@ async function battle(){
 async function abduct(){
  S.ufo(3);ufo.vis=true;ufo.y=40;const ty=Math.max(48,footB()-150);
  tween(1.5,t=>{ufo.x=lerp(-60,hero.x,t);ufo.y=lerp(20,ty,t)+sin(t*9)*7*(1-t);ufo.tilt=(1-t)*.3},E.out);
- await say('Huh? What is that light?',1);panel(false);
+ await say('Huh? What is that light?');panel(false);
  S.beam(2.4);kick(2);await tween(.5,t=>ufo.beam=t);
  const y=hero.y,x=hero.x;
  await tween(1.9,t=>{hero.y=lerp(y,ufo.y+14,t);hero.x=x+sin(t*17)*15*(1-t)*Math.min(1,t*4);hero.rot=t*t*PI*4;hero.s=lerp(1,.12,t);if(Math.random()<.4)parts.push({x:x+rnd(-22,22),y:y,vx:0,vy:-90,g:0,l:.9,m:.9,c:'#d8fff0',s:2})},E.in);
@@ -430,6 +442,7 @@ async function runRace(){
  for(;;){
   r.obs=[];r.arch=null;r.hearts=3;r.next=1.1;r.inv=0;
   hud=0;tween(.4,t=>hud=t);
+  if(!r.tries)await bigBtn('Tap to start the race');
   for(const c of ['3','2','1']){count=c;S.cnt();await wait(.6)}count='GO!';S.cnt(1);tween(.7,()=>{}).then(()=>count='');
   music('race');const won=await new Promise(res=>{r.finish=res;r.on=true;r.v=141});if(won)break;
   music(null);S.faint();const v=r.v;await tween(.9,t=>{r.v=v*(1-t);hero.sx=cos(t*PI*2)},E.out);hero.sx=1;r.tries++;
@@ -457,7 +470,7 @@ async function finale(){
  let carry=true;const hold=()=>{if(carry){pres.x=him.x-26;pres.y=gy-34-Math.abs(cos(him.step))*him.stride*2}};
  const h=prop(hold);
  await walk([[him,114],[her,146]],2.9);fire=false;
- await say('Look who it is! And they brought a present!',1);panel(false);
+ await say('Look who it is! And they brought a present!');panel(false);
  carry=false;h();const px=pres.x,py=pres.y;
  await tween(.7,t=>{him.lean=.42*t;him.arm=him.arm2=lerp(1.25,.75,t);pres.x=lerp(px,84,t);pres.y=lerp(py,gy,t)});S.rock();burst(84,gy,8,['#f0c083','#fff'],{v:35});
  await tween(.5,t=>{him.lean=.42*(1-t);him.arm=him.arm2=.75*(1-t)});
@@ -466,10 +479,11 @@ async function finale(){
  // Mistletoe.
  music(null);mis.vis=true;S.reveal();await tween(1.1,t=>mis.y=lerp(-50,gy-114,t),E.back);
  await tween(.3,t=>him.nod=her.nod=-.24*t);
- await say("What's that? A mistletoe?",1.2);panel(false);
+ await say("What's that? A mistletoe?");panel(false);
  music('love');await turn(her,-1);await tween(.35,t=>him.nod=her.nod=-.24*(1-t));await wait(.4);love(130,gy-78,3);
  await walk([[him,119.5],[her,140.5]],.7);
  await tween(.3,t=>{him.arm=.75*t;her.arm=.75*t;him.arm2=.5*t;her.arm2=.5*t});await wait(.25);
+ await bigBtn('Tap for a kiss');
  him.shut=her.shut=1;await tween(.65,t=>{him.lean=.075*t;her.lean=.06*t;him.nod=.05*t;her.nod=-.06*t});
  tone(900,.09,{to:1500,v:.12,type:'sine'});S.reveal();light(.3,'#ffd3e0');love(130,gy-68,12);
  for(let i=0;i<5;i++){await wait(.34);love(130,gy-70,4)}
@@ -486,7 +500,7 @@ async function finale(){
  await bigBtn('Tap to open your present');clearInterval(wig);if(cast.tag)tween(.25,t=>cast.tag=1-t);
  for(let i=0;i<2;i++){S.shake();await tween(.3,t=>pres.rot=sin(t*PI*4)*.2*(1-t),E.lin)}pres.rot=0;
  pres.open=true;S.big();S.trophy();kick(6);light(.9,'#fff3b0');burst(84,gy-20,90,['#ffd166','#e2574c','#5fd3a6','#fff','#7ab8ff'],{v:190,up:80,s:3.5,l:1.8});
- tween(.9,t=>rays=t);tween(.9,t=>pres.lid=t,E.lin);music('win');fire=true;
+ tween(.9,t=>rays=t);tween(.9,t=>pres.lid=t,E.lin);music('win',1.7);fire=true;
  await tween(.4,t=>hero.y=gy-sin(t*PI)*20,E.lin);await wait(.5);
  $('panel').classList.add('final');$('panel').style.height='auto';$('panel').style.minHeight='160px';panel(true);await type(FINAL);
  const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
@@ -555,7 +569,7 @@ function draw(){
  if(sc==='battle'&&hud){hpBox(-90+94*hud,26,FOE,foe.hp);hpBox(W+4-90*hud,footB()-22,HERO,hero.hp)}
  if((sc==='race'||sc==='win')&&hud){const y=-20+30*hud;for(let i=0;i<3;i++){const c=i<race.hearts?'#ff4f64':'#5b5f86',x=8+i*13;R('#23264a',x-1,y,11,6);R('#23264a',x+1,y+5,7,4);R(c,x,y+1,4,4);R(c,x+5,y+1,4,4);R(c,x,y+3,9,2);R(c,x+2,y+5,5,2);R(c,x+4,y+7,1,1)}
   R('#23264a',52,y,98,8);R('#fffdf2',53,y+1,96,6);const q=clamp(race.t/LEN,0,1);R('#ff9f5a',53,y+1,96*q,6);R('#23264a',53+32,y+1,1,6);R('#23264a',53+64,y+1,1,6);
-  if(race.on&&race.t<3.2&&!race.tries)txt('Tap to jump!',90,y+26,8,'#fff','center','#23264a')}
+  if(race.run&&race.t<3.2&&!race.tries)txt('Tap to jump!',90,y+26,8,'#fff','center','#23264a')}
  if(count)txt(count,90,H*.33,count.length>1?26:34,'#ffd166','center','#23264a');
  if(iris>0){const n=9,s=W/n;g.fillStyle='#0c1030';for(let a=0;a<=n;a++)for(let b=0;b<=Math.ceil(H/s);b++){const q=clamp(iris*2-(a+b)/(n+H/s),0,1)*s*1.05;if(q>0){g.beginPath();g.moveTo(a*s,b*s-q);g.lineTo(a*s+q,b*s);g.lineTo(a*s,b*s+q);g.lineTo(a*s-q,b*s);g.fill()}}}
  if(flash>.01){g.globalAlpha=Math.min(1,flash);R(flashC,0,0,W,H);g.globalAlpha=1}
@@ -568,12 +582,12 @@ function step(dt){
  for(const p of parts){p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0).slice(-400);
  for(const n of nums)n.t+=dt;nums=nums.filter(n=>n.t<1);
  // Low-health alarm until the knockout.
- if(G.scene==='battle'&&hero.hp<12&&foe.hp>1&&(alarm-=dt)<=0){alarm=.75;tone(880,.1,{v:.08});tone(700,.1,{v:.08,at:.13})}
+ if(G.scene==='battle'&&hero.hp<12&&foe.hp>1&&beeps<3&&(alarm-=dt)<=0){alarm=.9;beeps++;tone(740,.12,{v:.1,type:'triangle'})}
  for(const h of cast.hearts){h.y-=22*dt;h.l-=dt*.6}cast.hearts=cast.hearts.filter(h=>h.l>0);
  if(race.run)raceStep(dt);
  if(fire&&(fireT-=dt)<=0){fireT=rnd(.5,1);const c=['#ffd166','#ff6b6b','#5fd3a6','#7ab8ff','#ff8fb1'][Math.random()*5|0];burst(rnd(20,160),rnd(30,GY()*.55),30,[c,'#fff'],{v:85,g:60,l:1.2,s:2.5});if(G.scene!=='done')S.pop()}
 }
-let last=0,alarm=0;
+let last=0,alarm=0,beeps=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;for(let i=0;i<G.speed;i++)step(dt);draw();requestAnimationFrame(loop)}
 addEventListener('resize',()=>{size();if(G.scene==='battle'&&!tw.length){hero.y=footB();foe.y=footF()}});
 
