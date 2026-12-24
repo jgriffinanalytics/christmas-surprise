@@ -43,7 +43,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const E={lin:t=>t,in:t=>t*t,out:t=>1-(1-t)**2,io:t=>t<.5?2*t*t:1-2*(1-t)**2,back:t=>1+2.7*(t-1)**3+1.7*(t-1)**2};
 
 /* ---------- words and names, easy to change ---------- */
-const HERO='SHUCKLE', FOE='CLOGG', FINAL="You won a REAL Shuckle plushie! He's hiding outside by the swimming pool. Go find him!", HINT='Look around the rocks and shady spots near the water.';
+const HERO='SHUCKLE', FOE='CLOGG', FINAL="You won a REAL Shuckle plushie! He's hiding outside near his natural habitat. Go find him!", HINT='Look around the rocks and shady spots near the water.';
 
 /* ---------- sound: every tune and effect is synthesised here ---------- */
 let AC=null,master,musicBus,song=null,muted=false;
@@ -174,19 +174,24 @@ const trophy=off(34,38,()=>{const o='#5b3410',a='#ffd23f',b='#e09a1f',c='#fff3b0
  R('#fff',16,8,2,8);R('#fff',13,11,8,2)});
 
 // Shuckle's Santa hat is drawn onto his picture once, so it follows every spin, jump and UFO ride.
-const HATUP=16, wearHat=s=>off(s.naturalWidth,s.naturalHeight+HATUP,()=>{
- g.drawImage(s,0,HATUP);
- const o='#23264a',a=g.getImageData(0,0,s.naturalWidth,HATUP+8).data,w=s.naturalWidth;let x0=w,x1=0;
- for(let x=0;x<w;x++)if(a[((HATUP+5)*w+x)*4+3]){x0=Math.min(x0,x);x1=Math.max(x1,x)}
- const b=HATUP+2,n=x1-x0+1;
- // cone, leaning back and folding over behind his head
- for(let j=0;j<14;j++){const q=j/14,hw=n*(1-q*.8),x=x0-q*q*6;R(o,Math.round(x)-1,b-j-1,Math.round(hw)+2,2);}
- for(let j=0;j<13;j++){const q=j/14,hw=Math.round(n*(1-q*.8)),x=Math.round(x0-q*q*6);R('#d8323c',x,b-j,hw,1);R('#a81f30',x,b-j,Math.max(1,Math.round(hw*.28)),1);R('#ff6a63',x+hw-3,b-j,1,1)}
- // pompom
- const px=x0-9,py=b-12;R(o,px,py-1,6,8);R(o,px-1,py,8,6);R('#fff',px,py,6,6);R('#cfd8ee',px,py+4,6,2);
- // fluffy brim
- R(o,x0-3,b-1,n+6,6);R(o,x0-2,b-2,n+4,8);R('#fff',x0-2,b-1,n+4,6);R('#cfd8ee',x0-2,b+3,n+4,2);for(let x=x0-1;x<x1+2;x+=4)R('#fff',x,b+3,2,1);
-});
+const HATUP=14, wearHat=s=>{
+ const w=s.naturalWidth,h=s.naturalHeight+HATUP,cx=43,b=HATUP+4; // middle of his head, middle of the brim
+ const hat=off(w,h,()=>{
+  // soft rounded crown
+  for(let j=0;j<=13;j++){const q=Math.round(11*Math.sqrt(1-(j/13.5)**2));R('#d3202f',cx-q,b-j,q*2+1,1);R('#a3141f',cx-q,b-j,Math.round(q*.55),1);if(j>3&&j<11)R('#ee4a4a',cx+q-4,b-j,2,1)}
+  // tail folds over the back of the crown and hangs down
+  const tail=[[34,-9],[32,-8],[30,-6],[29,-4],[28,-2],[28,0],[27,2],[27,4],[27,6],[27,8],[27,10]];
+  tail.forEach(([x,y],k)=>{const q=Math.round(7-k*.4);R('#c01a28',x-2,b+y,q,2);R('#8c0f1b',x-2,b+y,2,2)});
+  R('#8c0f1b',34,b-8,1,4);R('#8c0f1b',35,b-10,1,3);
+  // thick fluffy brim, curved around his head
+  for(let x=-13;x<=13;x++){const e=Math.abs(x),top=b-3+(e>10?e-10:0)+(e%3===0?-1:0),bot=b+4-(e>11?e-11:0)-(e%4===1?1:0);R('#fffaf0',cx+x,top,1,bot-top+1);R('#d9dcec',cx+x,bot-1,1,2)}
+  for(const [x,y] of [[-9,0],[-4,1],[1,-1],[6,1],[10,0]])R('#e9e6ea',cx+x,b+y,2,1);
+  // big pompom
+  disc('#fffaf0',27,b+14,4);R('#d9dcec',24,b+17,7,1);R('#d9dcec',25,b+18,5,1);R('#d9dcec',30,b+14,1,3);R('#e9e6ea',26,b+13,2,1);
+ });
+ const ink=off(w,h,()=>{g.drawImage(hat,0,0);g.globalCompositeOperation='source-in';R('#23264a',0,0,w,h)});
+ return off(w,h,()=>{g.drawImage(s,0,HATUP);for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(ink,x,y);g.drawImage(hat,0,0)});
+};
 const hero={x:46,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100}, foe={x:240,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100,a:1,sink:0};
 const ufo={x:-60,y:60,vis:false,beam:0,tilt:0}, box={x:46,y:-40,vis:false,rot:0,s:1.5}, cup={x:128,y:-60,vis:false};
 const race={on:false,run:false,t:0,v:96,d:0,h:0,vy:0,hold:false,buf:0,hearts:3,inv:0,obs:[],next:1.4,tries:0,arch:null,last:''};
