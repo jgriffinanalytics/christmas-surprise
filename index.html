@@ -16,7 +16,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #panel.in{animation:in .35s cubic-bezier(.2,1.5,.5,1)}
 @keyframes in{from{transform:translateY(60px) scale(.9);opacity:0}}
 #msg{margin:0}
-#panel.final #msg{font-size:clamp(15px,4.6vw,19px);line-height:1.7}
+#panel.final #msg{font-size:clamp(13px,3.8vw,16px);line-height:1.7;min-height:6.8em}
 #acts{display:flex;flex-direction:column;gap:6px}
 #panel.final #acts{flex-direction:row}
 button{font:inherit;font-size:13px;min-height:44px;padding:0 12px;border:3px solid #23264a;background:#ffd166;color:#23264a;border-radius:0;cursor:pointer;text-align:left;touch-action:manipulation}
@@ -43,7 +43,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const E={lin:t=>t,in:t=>t*t,out:t=>1-(1-t)**2,io:t=>t<.5?2*t*t:1-2*(1-t)**2,back:t=>1+2.7*(t-1)**3+1.7*(t-1)**2};
 
 /* ---------- words and names, easy to change ---------- */
-const HERO='SHUCKLE', FOE='CLOGG', FINAL='You can find me in my natural habitat';
+const HERO='SHUCKLE', FOE='CLOGG', FINAL="You won a REAL Shuckle plushie! He's hiding outside by the swimming pool. Go find him!", HINT='Look around the rocks and shady spots near the water.';
 
 /* ---------- sound: every tune and effect is synthesised here ---------- */
 let AC=null,master,musicBus,song=null,muted=false;
@@ -173,11 +173,25 @@ const trophy=off(34,38,()=>{const o='#5b3410',a='#ffd23f',b='#e09a1f',c='#fff3b0
  R(o,5,1,24,2);R(c,7,2,20,1);R(o,14,24,6,6);R(a,15,24,3,6);R(o,7,29,20,8);R('#8a4b22',8,30,18,6);R(a,12,32,10,2);
  R('#fff',16,8,2,8);R('#fff',13,11,8,2)});
 
+// Shuckle's Santa hat is drawn onto his picture once, so it follows every spin, jump and UFO ride.
+const HATUP=16, wearHat=s=>off(s.naturalWidth,s.naturalHeight+HATUP,()=>{
+ g.drawImage(s,0,HATUP);
+ const o='#23264a',a=g.getImageData(0,0,s.naturalWidth,HATUP+8).data,w=s.naturalWidth;let x0=w,x1=0;
+ for(let x=0;x<w;x++)if(a[((HATUP+5)*w+x)*4+3]){x0=Math.min(x0,x);x1=Math.max(x1,x)}
+ const b=HATUP+2,n=x1-x0+1;
+ // cone, leaning back and folding over behind his head
+ for(let j=0;j<14;j++){const q=j/14,hw=n*(1-q*.8),x=x0-q*q*6;R(o,Math.round(x)-1,b-j-1,Math.round(hw)+2,2);}
+ for(let j=0;j<13;j++){const q=j/14,hw=Math.round(n*(1-q*.8)),x=Math.round(x0-q*q*6);R('#d8323c',x,b-j,hw,1);R('#a81f30',x,b-j,Math.max(1,Math.round(hw*.28)),1);R('#ff6a63',x+hw-3,b-j,1,1)}
+ // pompom
+ const px=x0-9,py=b-12;R(o,px,py-1,6,8);R(o,px-1,py,8,6);R('#fff',px,py,6,6);R('#cfd8ee',px,py+4,6,2);
+ // fluffy brim
+ R(o,x0-3,b-1,n+6,6);R(o,x0-2,b-2,n+4,8);R('#fff',x0-2,b-1,n+4,6);R('#cfd8ee',x0-2,b+3,n+4,2);for(let x=x0-1;x<x1+2;x+=4)R('#fff',x,b+3,2,1);
+});
 const hero={x:46,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100}, foe={x:240,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100,a:1,sink:0};
 const ufo={x:-60,y:60,vis:false,beam:0,tilt:0}, box={x:46,y:-40,vis:false,rot:0,s:1.5}, cup={x:128,y:-60,vis:false};
 const race={on:false,run:false,t:0,v:96,d:0,h:0,vy:0,hold:false,buf:0,hearts:3,inv:0,obs:[],next:1.4,tries:0,arch:null,last:''};
 const G=window.game={speed:1,scene:'title',time:0,hero,foe,race,ufo};
-let parts=[],props=[],tw=[],nums=[],shake=0,flash=0,flashC='#fff',pan=0,iris=0,hud=0,rays=0,fire=false,fireT=0,zoomy=0,count='';
+let parts=[],props=[],tw=[],nums=[],shake=0,flash=0,flashC='#fff',pan=0,iris=0,hud=0,rays=0,fire=false,fireT=0,zoomy=0,count='',lift=0;
 
 const tween=(d,fn,e=E.io)=>new Promise(res=>{fn(0);tw.push({t:0,d,fn,e,res})}), wait=d=>tween(d,()=>{});
 const kick=a=>shake=Math.max(shake,calm?a*.25:a), light=(a,c='#fff')=>{flash=calm?a*.35:a;flashC=c};
@@ -365,9 +379,9 @@ async function finale(){
  for(let i=0;i<3;i++){await tween(.38,t=>hero.y=GY()-sin(t*PI)*18,E.lin);S.land()}
  await wait(.3);await bigBtn('Tap to win your prize');
  S.reveal();light(.6);burst(W/2,H*.6,80,['#ffd166','#e2574c','#5fd3a6','#fff','#7ab8ff'],{v:190,up:60,s:3.5,l:1.8});
- $('panel').classList.add('final');$('panel').style.height='auto';$('panel').style.minHeight='160px';panel(true);await type(FINAL);
+ $('panel').classList.add('final');$('panel').style.height='auto';$('panel').style.minHeight='160px';tween(.6,t=>lift=t*34);panel(true);await type(FINAL);
  const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
- $('acts').replaceChildren(mk('Hint',()=>{S.tap();$('msg').textContent='Rocks. Shade. And water close by.'}),mk('Play again',()=>location.reload()));
+ $('acts').replaceChildren(mk('Hint',e=>{S.tap();const h=e.target.textContent==='Hint';$('msg').textContent=h?HINT:FINAL;$('msg').setAttribute('aria-label',h?HINT:FINAL);e.target.textContent=h?'Back':'Hint'}),mk('Play again',()=>location.reload()));
  G.scene='done';
 }
 
@@ -406,7 +420,7 @@ const txt=(s,x,y,z,c,al='left',o)=>{g.font=`${z}px "Press Start 2P",monospace`;g
 function hpBox(x,y,name,hp){R('#23264a',x,y,82,25);R('#fffdf2',x+1.5,y+1.5,79,22);txt(name,x+5,y+5,6,'#23264a');R('#23264a',x+5,y+14,72,6);R('#dcd8cc',x+6,y+15,70,4);R(hp>55?'#3fae6a':hp>28?'#f2a93b':hp>12||G.time*3%1<.6?'#e2574c':'#ffb3a8',x+6,y+15,70*hp/100,4)}
 function draw(){
  g.setTransform(X,0,0,X,0,0);g.imageSmoothingEnabled=false;const sh=shake>.2?[rnd(-1,1)*shake*.5,rnd(-1,1)*shake*.5]:[0,0];
- R('#0c1030',0,0,W,H);g.save();g.translate(sh[0],sh[1]);
+ R('#0c1030',0,0,W,H);g.save();g.translate(sh[0],sh[1]-lift);
  const sc=G.scene;
  if(sc==='title'||sc==='battle'||sc==='pan'){g.save();g.translate(-pan*W,0);g.drawImage(bgB,0,0);
   const y0=footF()-20;for(let i=0;i<40;i++){const y=y0+(i*7)%(H-y0),x=((i*29+sin(G.time*1.4+i)*5)%W+W)%W;const onPad=((x-134)/44)**2+((y-footF())/11)**2<1||((x-46)/49)**2+((y-footB())/13)**2<1;if(!onPad)R(i%3?'#48b4d8':'#a9ecf5',x,y,4+i%5,1)}g.restore()}
@@ -460,7 +474,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- go ---------- */
 size();requestAnimationFrame(loop);
-const ready=$('src').decode().then(()=>{const s=$('src');heroImg=off(s.naturalWidth,s.naturalHeight,()=>g.drawImage(s,0,0));heroWhite=white(heroImg)}).catch(()=>{});
+const ready=$('src').decode().then(()=>{const s=$('src');heroImg=wearHat(s);heroWhite=white(heroImg)}).catch(()=>{});
 (async()=>{await bigBtn('Tap to begin game');await ready;await battle();await abduct();await runRace();await finale()})().catch(e=>{console.error(e);
  // Whatever happens, she still gets the clue.
  $('big').hidden=true;panel(true);$('acts').replaceChildren();$('msg').textContent=FINAL});
