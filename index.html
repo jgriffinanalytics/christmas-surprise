@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Kori &amp; Shuckle's Christmas Adventure</title>
+<title>Kori's Christmas Adventure</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
@@ -43,7 +43,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const E={lin:t=>t,in:t=>t*t,out:t=>1-(1-t)**2,io:t=>t<.5?2*t*t:1-2*(1-t)**2,back:t=>1+2.7*(t-1)**3+1.7*(t-1)**2};
 
 /* ---------- words and names, easy to change ---------- */
-const HERO='SHUCKLE', FOE='CLOGG', FINAL="You won a REAL Shuckle plushie! He's hiding outside near his natural habitat. Go find him!", HINT='Look around the rocks and shady spots near the water.';
+const HERO='SHUCKLE', FOE='CLOGG', FINAL="You won a REAL Shuckle plushie! He's hiding near his natural habitat. Go find him!", HINT='Look around the rocks and shady spots near the water.';
 
 /* ---------- sound: every tune and effect is synthesised here ---------- */
 let AC=null,master,musicBus,song=null,muted=false;
@@ -179,8 +179,8 @@ const mistle=outlined(30,30,()=>{R('#d8323c',11,3,8,3);R('#d8323c',8,1,4,6);R('#
  for(const [x,y] of [[7,13],[20,13],[13,19]]){R('#1f6b3c',x-1,y-1,5,5);R('#fff',x,y,3,3);R('#cfd8ee',x+2,y+2,1,1)}});
 
 /* The two of them, one unit per inch: he is 72 tall, she is 70. */
-const HIM={h:72,skin:'#e8ac88',sh:'#c98a69',top:'#2b2d3a',topS:'#1b1c27',topL:'#454859',leg:'#3f5b8c',legS:'#2f4569',shoe:'#f4f1ea'},
-HER={h:70,skin:'#f6c09d',sh:'#dc9877',top:'#fffaf2',topS:'#ddd8e4',topL:'#ffffff',leg:'#7fa6d6',legS:'#5f86b8',shoe:'#fffaf2',her:1};
+const HIM={h:72,skin:'#e8ac88',sh:'#c98a69',top:'#20212b',topS:'#13141b',topL:'#383a48',leg:'#9a9fab',legS:'#7b808d'},
+HER={h:70,skin:'#f6c09d',sh:'#dc9877',top:'#fffaf2',topS:'#ddd8e4',topL:'#ffffff',leg:'#4a7cc0',legS:'#355f9a',her:1};
 const headHim=shut=>outlined(30,36,()=>{const s=HIM.skin,d=HIM.sh,a='#6f4c35',b='#4b3223',c='#9a7350';
  R(s,9,9,12,14);R(s,10,23,10,2);R(s,21,14,2,4);R(d,21,17,1,1);R(d,10,21,11,2);R(d,11,23,9,1);
  R(a,8,2,11,4);R(a,5,4,17,6);R(a,3,7,7,9);R(a,2,9,3,5);R(a,4,15,5,4);R(a,20,6,4,4);R(a,12,1,4,2);
@@ -202,12 +202,18 @@ function limb(x,y,rot,len,w,parts){g.save();g.translate(x,y);g.rotate(-rot);R('#
 function person(p,layer){
  const k=p.k,L=k.h-43,bob=Math.abs(cos(p.step))*p.stride*2.2,arm=k.her?[[k.skin,22]]:[[k.top,8],[k.skin,14]],armS=k.her?[[k.sh,22]]:[[k.topS,8],[k.sh,14]];
  g.save();g.translate(p.x,GY()-bob+p.stride*2.2-p.hop);g.scale(p.dir,1);
- for(const q of [1,0]){const s=sin(p.step+q*PI)*p.stride*.5;g.save();g.translate(q?2:-1,-L);g.rotate(-s);R('#23264a',-4,-2,8,L+2);R(q?k.legS:k.leg,-3,-2,6,L-2);R('#23264a',-4,L-5,11,5);R(k.shoe,-3,L-4,9,3);g.restore()}
+ for(const q of [1,0]){const s=sin(p.step+q*PI)*p.stride*.5;g.save();g.translate(q?2:-1,-L);g.rotate(-s);const o='#23264a',c=q?k.legS:k.leg,sk=q?k.sh:k.skin;
+  if(k.her){ // blue jeans, bare feet in strappy tan sandals
+   R(o,-4,-2,8,L-2);R(c,-3,-2,6,L-5);R('#8fb4e4',-3,L-8,6,1);R(o,-4,L-5,11,5);R(sk,-3,L-5,6,2);R(sk,-3,L-4,9,2);R('#9c6238',-3,L-2,9,1.2);R('#9c6238',2,L-4,1.3,2);R('#9c6238',-2,L-5,1.2,3)
+  }else{ // grey shorts above the knee, low white socks, grey slides
+   R(o,-3.5,-2,7,L);R(sk,-2.5,8,5,L-12);R(o,-5,-2,10,13);R(c,-4,-2,8,12);R('#6d717d',-4,9,8,1);
+   R(o,-4,L-6,11,6);R('#fff',-3,L-6,6,2);R('#fff',-3,L-4,9,2);R('#6f7480',-3,L-2,9,1.4);R('#9a9fab',1,L-5,4,3);R('#c3c7d1',1,L-5,4,.8)}
+  g.restore()}
  g.translate(0,-L);g.rotate(p.lean);
  const sw=sin(p.step)*p.stride*.45;
  limb(1,-21,p.arm2-(handHold&&!k.her?0:sw),22,4,armS);
  R(k.sh,-3,-26,6,5);
- if(k.her){R('#23264a',-7,-20,14,22);R(k.top,-6,-19,12,20);R(k.topS,-6,-19,3,20);R(k.skin,-6,-22,12,4);R('#23264a',-7,-22,1,3);R('#23264a',6,-22,1,3);R(k.top,-4,-23,2,5);R(k.top,3,-23,2,5);R('#ffd166',5,-18,1,2);R(k.topS,-6,-6,12,1)}
+ if(k.her){R('#23264a',-7,-20,14,22);R(k.top,-6,-19,12,20);R(k.topS,-6,-19,3,20);R(k.skin,-6,-22,12,4);R('#23264a',-7,-22,1,3);R('#23264a',6,-22,1,3);R(k.top,-4,-23,2,5);R(k.top,3,-23,2,5);for(let i=0;i<5;i++)R(i%2?'#fff':'#c9d0dc',1+i*.8,-22+i*.8,.8,.8);R('#e6ebf4',4.4,-18.2,1.8,2.4);R('#12a05c',4.7,-17.9,1.2,1.8);R('#8df0bd',4.7,-17.9,.5,.6);R(k.topS,-6,-6,12,1)}
  else{R('#23264a',-8,-24,16,26);R(k.top,-7,-23,14,24);R(k.topS,-7,-23,3,24);R(k.topL,4,-20,2,14);R(k.sh,-2,-24,6,2)}
  g.save();g.translate(0,-22);g.rotate(p.nod);g.drawImage(k.heads[p.shut?1:0],-14,-22-(k.her?0:1));g.restore();
  limb(-1,-20,p.arm+(handHold&&k.her?0:sw),22,4,arm);
@@ -395,7 +401,7 @@ function drawOb(o){const x=o.x,y=GY()-o.y;
 function spawn(){
  const early=race.t<4,pool=early?['rock','castle','crab']:['rock','castle','ball','crab','ring','gull'];let k;do k=pool[Math.random()*pool.length|0];while(k===race.last&&Math.random()<.7);race.last=k;
  race.obs.push({k,x:W+8,y:k==='gull'?46:0,w:KINDS[k][0],h:KINDS[k][1],vx:k==='ball'?14:0});
- race.next=rnd(.9,1.3)+(early?.15:0)+Math.min(.3,race.tries*.1);
+ race.next=rnd(.86,1.23)+(early?.15:0)+Math.min(.3,race.tries*.1);
 }
 function raceStep(dt){
  const r=race;r.d+=r.v*dt;
@@ -405,7 +411,7 @@ function raceStep(dt){
  if(r.h>0){r.vy-=(r.hold&&r.vy>0?680:900)*dt;r.h+=r.vy*dt;if(r.h<=0){r.h=0;r.vy=0;S.land();burst(hero.x,GY(),4,['#ffe9c9'],{v:25})}}
  const step=r.d*.16;hero.y=GY()-r.h-(r.h?0:Math.abs(sin(step))*2.2*Math.min(1,r.v/60));hero.rot=r.h?clamp(-r.vy/1400,-.16,.16):sin(step)*.05*Math.min(1,r.v/60);
  if(!r.on)return;
- r.t+=dt;r.v=lerp(128,192,r.t/LEN);r.inv-=dt;
+ r.t+=dt;r.v=lerp(141,211,r.t/LEN);r.inv-=dt;
  if(r.t<LEN-1.6){r.next-=dt;if(r.next<=0)spawn()}
  if(r.t>=LEN-1&&r.arch===null)r.arch=W+10;
  if(r.arch!==null&&r.arch<hero.x-8){r.on=false;r.finish(true);return}
@@ -418,7 +424,7 @@ async function runRace(){
   r.obs=[];r.arch=null;r.hearts=3;r.next=1.1;r.inv=0;
   hud=0;tween(.4,t=>hud=t);
   for(const c of ['3','2','1']){count=c;S.cnt();await wait(.6)}count='GO!';S.cnt(1);tween(.7,()=>{}).then(()=>count='');
-  music('race');const won=await new Promise(res=>{r.finish=res;r.on=true;r.v=128});if(won)break;
+  music('race');const won=await new Promise(res=>{r.finish=res;r.on=true;r.v=141});if(won)break;
   music(null);S.faint();const v=r.v;await tween(.9,t=>{r.v=v*(1-t);hero.sx=cos(t*PI*2)},E.out);hero.sx=1;r.tries++;
   r.t=Math.floor(r.t/(LEN/3))*LEN/3;r.obs=[];
   await bigBtn(r.t?'So close! Keep going from the checkpoint':'So close! Tap to try again');
@@ -525,7 +531,7 @@ function draw(){
  if(sc==='race'||sc==='win'||sc==='done')drawRace();
  if(rays){g.save();g.translate(cast.pres.x,GY()-20);g.rotate(G.time*.25);g.globalAlpha=.3*rays;g.fillStyle='#fff3b0';for(let i=0;i<12;i++){g.rotate(PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(-16,-260);g.lineTo(16,-260);g.fill()}g.restore();R('#5f3440',0,GY(),W,0)}
  if(sc==='title'){const y=H*.52+sin(G.time*2)*4;g.globalAlpha=.35;disc('#0c1030',90,Math.round(H*.52+42),26,4);g.globalAlpha=1;g.save();g.translate(90,y);g.rotate(sin(G.time*2.4)*.05);g.drawImage(gift,-36,-36,72,72);g.restore();
-  txt("KORI & SHUCKLE'S",90,H*.17,10,'#fffdf2','center','#23264a');txt('CHRISTMAS',90,H*.17+17,17,'#ffd166','center','#23264a');txt('ADVENTURE',90,H*.17+40,17,'#ffd166','center','#23264a')}
+  txt("KORI'S",90,H*.17-6,17,'#fffdf2','center','#23264a');txt('CHRISTMAS',90,H*.17+17,17,'#ffd166','center','#23264a');txt('ADVENTURE',90,H*.17+40,17,'#ffd166','center','#23264a')}
  drawFoe();
  if(box.vis){g.save();g.translate(box.x,box.y);g.rotate(box.rot);g.scale(box.s,box.s);g.drawImage(gift,-12,-24);g.restore()}
  if(props.length&&!hero.vis)props.forEach(p=>p.draw());
