@@ -98,13 +98,15 @@ function play(){
   const done=s>=n,p=done?1:(Math.floor(s)+q-Math.sin(2*Math.PI*q)*.11)/n;
   const lift=done?0:Math.sin(Math.PI*q)**2,side=Math.floor(s)%2?1:-1;
   put(a+(b-a)*p,-lift*w*.018,f,lift*side*1.8);
-  if(e>=n*STEP+rest){if(++k===legs.length){type(id);return}t0=now}
+  if(e>=n*STEP+rest){if(++k===legs.length){put(mid(),0,1);type(id);return}t0=now}
   requestAnimationFrame(frame)};
  requestAnimationFrame(frame);
 }
 $('again').onclick=play;
 $('help').onclick=()=>{$('hint').hidden=false};
-addEventListener('resize',()=>{if(document.querySelector('nav').style.visibility!=='hidden')put(mid(),0,1)});
+// If the screen turns mid-crawl, start over at the new width. Height changes (the address bar) are ignored.
+let lastW=innerWidth;
+addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;if(document.querySelector('nav').style.visibility==='hidden')play();else put(mid(),0,1)});
 // Start once the picture is ready, or fall back to the present.
 pic.decode().then(usePic,useGift).then(play);
 }
