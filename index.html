@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>A wild surprise appeared</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#1b2559;color:#23264a;font:16px/1.7 "Press Start 2P",monospace;overflow:hidden}
+main{position:relative;height:100%;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#hero{position:absolute;left:0;bottom:41%;width:min(50vw,250px);will-change:transform;transform-origin:50% 100%}
+#hero>*{display:block;width:100%;image-rendering:pixelated}
+[hidden]{display:none!important}
+#box{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));translate:-50% 0;width:min(560px,calc(100% - 32px));background:#fffdf2;padding:22px 20px 18px;border:4px solid #23264a;box-shadow:0 0 0 4px #fffdf2,0 0 0 8px #e2574c}
+h1{font-size:clamp(17px,5vw,22px);line-height:1.6;font-weight:400;margin:0;min-height:4.8em}
+#hint{font-size:13px;margin:0 0 14px}
+nav{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-size:13px;min-height:44px;padding:0 14px;border:3px solid #23264a;background:#ffd166;color:#23264a;cursor:pointer;border-radius:0}
+button+button{background:#fffdf2}
+button:focus-visible{outline:4px solid #e2574c;outline-offset:2px}
+</style></head><body>
+<main>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="hero"><img id="pic" src="data:image/gif;base64,R0lGODlhQgA/AIMAAPf28vblg/7hKvzdJOvVfPfUFuXADtu+g8F2UyMmSscXHNMCD7YACAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJDgD/ACwAAAAAQgA/AEAI/wD/CRxIsKDBgwgTKlzIsKHCBAQESBxAseKAAhgFJHDIsePABAIwihw50oBJAxs9qmQIMqTIkyhXrkxwoCYCBQty5lSAAEHNAARewkwpk2MCBjoX4EzKtGlOpAsYSGWggGjHBFgDFBggUSKBADWX6jwQsWvXAwik6pz6dCqCAEApYrSKEKtdunWxljVb8SZPu3XNTixggADeog71CqAo4OthxIhbShRZEevIAQceQ77qkjDMk1g3G7278a7PwSVNahZNMIFOnj2T+oQboGfN22mlIlitEmtjuAeczg4AAABap1GnKmfgsybvf5IFX0RJOqkCBQcWc9U+QMHy727Jdv/lStEwa4MQBYeMeTX0+ffwRYPcalFu4+fxD0JkTL4ixov/4ZffRy4BOBJWBmAE2oCJBWCgZ58tyCBnQsGU2YQzTabgUBi21pxN3yEQ0YMQmtchdMc1hd1Pt9FGQEQ2CQiZazv1hAByyH1XVX40iYXjj8mBt2NkGg4AnI8LiFgWV18dANVa4El1AFBBmZhQAv5tZxYBtyEpHl+L5RalWszBNR5GVhaU3mL/DfBYAtfFqSV3Yuq4m3vpWZSRjEbtNRFjaV7J5oaBwkcanycmqih6hy56FQFyjXSfowuBVBF3/k1KKXrj1RdpAQJcuCmBnVqElYFujkqgf/9thWBJiBr/2hlJCm6omqrQQUoZSRHGGh+WQkHY0624fqSVrTDtViynBn5WaLEtpUbssgIpRqKEiWL14W43SYXdoBU+y+NtYTXFwJRBScveiTSlaB25U5oZoagdJnBjjQcsJSJt8JKbm68ewamTjUg2d5NScX4HcGL3JpkvkDkqt3ClSEJsbpQTMzplw019WDGU4PnknkzzgXokUwrQpvLDTI157m3iXpkAqNoJcHJSX26Z75NB6ogugM+tyZhZwLE8lp8VoaVckD2XGQB3cwVmEV+gkivWdSJKR5F3Loe3l1ypoucnpngJHKcCi5XKdddVrQlu2GIPGjN09l43Z0UGCAlYaxNJIKeRrFRvpdHIdUGa9nTrnue2dHO3tp9hhBuaJ2GNexQQADs=" alt="" hidden><canvas id="gift" hidden width="24" height="24" aria-hidden="true"></canvas></div>
+<section id="box">
+<h1 id="msg" aria-label="Find me near my natural habitat">Find me near my natural habitat</h1>
+<p id="hint" hidden>Rocks. Shade. And water close by.</p>
+<nav><button id="help">Need a hint?</button><button id="again">Replay</button></nav>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TEXT='Find me near my natural habitat', hero=$('hero'), pic=$('pic'), gift=$('gift');
+
+// If hero.gif is published beside this page it replaces the drawn present.
+const usePic=()=>{if(pic.naturalWidth){pic.hidden=false;gift.hidden=true}};
+const useGift=()=>{gift.hidden=false};
+
+// The present: ribboned box with eyes peeking out from under the lid.
+{
+const g=gift.getContext('2d'), r=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const o='#23264a';
+r(o,3,10,18,14);r('#e2574c',4,11,16,12);r('#b83a3f',16,11,4,12);r('#ff8a73',4,16,1,7);
+r('#ffd166',10,16,4,7);r('#e0a63c',13,16,1,7);
+r('#12142e',4,11,16,5);r('#fff',6,12,4,4);r('#fff',14,12,4,4);r('#12142e',8,13,2,3);r('#12142e',16,13,2,3);
+r(o,1,5,22,6);r('#f26b5b',2,6,20,4);r('#b83a3f',2,9,20,1);r('#ffd166',10,6,4,4);
+r(o,5,0,6,6);r(o,13,0,6,6);r('#ffd166',6,1,4,4);r('#ffd166',14,1,4,4);r('#e0a63c',8,3,2,2);r('#e0a63c',14,3,2,2);
+r(o,10,2,4,4);r('#fff0a8',11,3,2,2);
+}
+
+// Poolside at night, drawn on a tiny canvas and scaled up.
+const cv=$('scene'), c=cv.getContext('2d'); let W,H;
+const R=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+const disc=(col,x,y,rx,ry)=>{for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(1-(j/(ry+.5))**2));R(col,x-w,y+j,w*2+1,1)}};
+const rock=(x,y,s)=>{for(let j=0;j<s;j++){const w=Math.round(s*1.5*Math.sqrt(1-((s-1-j)/s)**2));R('#4b4f73',x-w,y-s+j+1,w*2,1);R('#8b8fb0',x-w,y-s+j+1,Math.round(w*.9),1);if(j<s*.4)R('#c3c6dc',x-w,y-s+j+1,Math.round(w*.6),1)}};
+const palm=(x,y,h)=>{for(let j=0;j<h;j++)R(j%5?'#5b3f4f':'#7b5662',x+Math.round((j/h)**2*7),y-j,3,1);
+ const X=x+8,Y=y-h;for(const [dx,k] of [[-1,.03],[1,.03],[-1,.09],[1,.09],[-1,-.015],[1,-.015]])for(let i=0;i<19;i++)R(i%3?'#1f6f63':'#2f9278',X+dx*i,Y-3+k*i*i-(k<0?i*.3:0),2,3-(i>14))};
+function draw(t){
+ const gy=Math.round(H*.59), py=gy+7;
+ ['#141b47','#1b2559','#27337a','#3a4595','#5a5bab'].forEach((k,i)=>R(k,0,gy*i/5,W,gy/5+1));
+ for(let i=0;i<46;i++){const x=(i*37+11)%W,y=(i*53+7)%Math.round(gy*.75);if((i+t)%9)R(i%5?'#aeb7ee':'#fff',x,y,1,1)}
+ const mx=Math.round(W*.74),my=Math.round(H*.13);disc('#fff3c4',mx,my,11,11);disc('#ecd596',mx+4,my+3,3,3);disc('#ecd596',mx-5,my-2,2,2);
+ for(let x=0;x<W;x++){const h=9+Math.round(4*Math.sin(x*.13)+3*Math.sin(x*.31));R('#20305f',x,gy-h,1,h)}
+ palm(6,gy,44);if(W>150)palm(W-32,gy,34);
+ R('#d9c7a5',0,gy,W,7);R('#f1e3c3',0,gy,W,2);for(let x=0;x<W;x+=14)R('#b39f80',x,gy+2,1,5);
+ rock(W-14,gy+2,11);rock(W-31,gy+3,6);
+ R('#1f86b8',0,py,W,H);R('#e9fbff',0,py,W,1);R('#176b9c',0,py+Math.round((H-py)*.45),W,H);
+ for(let i=0;i<70;i++){const y=py+3+(i*7)%(H-py),x=((i*29+Math.round(Math.sin(t*.35+i)*4))%W+W)%W;R(i%3?'#48b4d8':'#a9ecf5',x,y,4+i%5,1)}
+}
+let tick=0;
+const size=()=>{const s=innerWidth<700?4:5;W=cv.width=Math.ceil(innerWidth/s);H=cv.height=Math.ceil(innerHeight/s);draw(tick)};
+addEventListener('resize',size);size();
+if(!still)setInterval(()=>draw(++tick),220);
+
+// Three passes across the screen, pausing once on the way, then stop in the middle and type the clue.
+let run=0;
+const put=(x,y,f,tilt=0)=>hero.style.transform=`translate(${Math.round(x)}px,${y.toFixed(1)}px) rotate(${tilt.toFixed(2)}deg) scaleX(${f})`;
+const mid=()=>(innerWidth-hero.offsetWidth)/2;
+function type(id){
+ let n=0;const step=()=>{if(id!==run)return;$('msg').textContent=TEXT.slice(0,++n);if(n<TEXT.length)setTimeout(step,55);else document.querySelector('nav').style.visibility='visible'};step();
+}
+function play(){
+ const id=++run;$('hint').hidden=true;
+ if(still){put(mid(),0,1);return}
+ $('msg').textContent='. . .';document.querySelector('nav').style.visibility='hidden';
+ // A slow crawl: each step pushes off, glides and settles. The whole picture sways slightly with it.
+ const w=hero.offsetWidth,L=-w,E=innerWidth,M=mid(),STEP=430;
+ // [from, to, steps, pause after in ms]
+ const legs=[[L,E,8,350],[E,M+w*.2,4,900],[M+w*.2,L,4,350],[L,M,5,350]];
+ let k=0,t0=performance.now();
+ const frame=now=>{
+  if(id!==run)return;
+  const [a,b,n,rest]=legs[k],e=Math.max(0,now-t0),s=Math.min(e/STEP,n),q=s%1,f=b>a?1:-1;
+  const done=s>=n,p=done?1:(Math.floor(s)+q-Math.sin(2*Math.PI*q)*.11)/n;
+  const lift=done?0:Math.sin(Math.PI*q)**2,side=Math.floor(s)%2?1:-1;
+  put(a+(b-a)*p,-lift*w*.018,f,lift*side*1.8);
+  if(e>=n*STEP+rest){if(++k===legs.length){type(id);return}t0=now}
+  requestAnimationFrame(frame)};
+ requestAnimationFrame(frame);
+}
+$('again').onclick=play;
+$('help').onclick=()=>{$('hint').hidden=false};
+addEventListener('resize',()=>{if(document.querySelector('nav').style.visibility!=='hidden')put(mid(),0,1)});
+// Start once the picture is ready, or fall back to the present.
+pic.decode().then(usePic,useGift).then(play);
+}
+</script></body></html>
