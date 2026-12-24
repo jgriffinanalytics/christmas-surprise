@@ -110,6 +110,9 @@ const TUNES={
  D5 . F5 D5 A4 . D5 .  Bb4 C5 D5 F5 . D5 . .  E5 D5 C5 . G4 . C5 .  F5 . . . C5 D5 E5 .
  F5 . D5 F5 A5 . F5 .  E5 . C5 E5 A5 . E5 .  D5 F5 Bb5 . A5 . F5 .  C5 F5 A5 . G5 F5 C5 .
  D5 . G5 . Bb5 A5 G5 .  E5 . G5 . C6 . G5 E5  A5 . F5 . C5 . F5 A5  G5 . E5 . C5 D5 E5 .`},
+ space:{bpm:156,roots:'D2 Bb2 C3 A2 D2 Bb2 G2 A2',minor:'10001010',mel:`
+ D5 . A5 . F5 . A5 D5  Bb5 . A5 F5 D5 . F5 .  G5 . E5 . C5 . E5 G5  A5 . E5 . C#5 . E5 .
+ F5 . D5 F5 A5 . D6 .  C6 Bb5 . F5 . D5 F5 .  G5 . Bb5 . D6 . Bb5 G5  E5 . A5 . C#6 . A5 E5`},
  love:{bpm:92,calm:1,roots:'F2 A2 Bb2 C3',minor:'0100',mel:'C5 . . F5 E5 . C5 .  E5 . . C5 A4 . . .  D5 . . F5 A5 . G5 F5  G5 . E5 . C5 . . .'},
  win:{bpm:126,roots:'F2 D2 Bb2 C3 F2 D2 Bb2 C3',minor:'01000100',mel:`
  A4 . C5 . F5 . E5 C5  D5 . . A4 F4 . A4 .  Bb4 . D5 . F5 . D5 Bb4  C5 . E5 . G5 . . .
@@ -287,9 +290,11 @@ const HATUP=14, wearHat=s=>{
 };
 const hero={x:46,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100}, foe={x:240,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100,a:1,sink:0};
 const ufo={x:-60,y:60,vis:false,beam:0,tilt:0}, box={x:46,y:-40,vis:false,rot:0,s:1.5};
-const race={on:false,run:false,t:0,v:96,d:0,h:0,vy:0,hold:false,buf:0,hearts:3,inv:0,obs:[],next:1.4,tries:0,arch:null,last:''};
-const G=window.game={speed:1,scene:'title',time:0,hero,foe,race,ufo,cast};
-let parts=[],props=[],tw=[],nums=[],shake=0,flash=0,flashC='#fff',pan=0,iris=0,hud=0,rays=0,handHold=false,fire=false,fireT=0,zoomy=0,count='',lift=0;
+const race={on:false,run:false,t:0,v:96,d:0,h:0,vy:0,hold:false,buf:0,hearts:3,inv:0,obs:[],next:1.4,tries:0,arch:null,last:'',gap:null,crossed:false};
+// The space flight between the two halves of the race.
+const HALF=15, FLY=15, GAPW=240, sp={on:false,run:false,ride:false,vis:false,t:0,d:0,x:48,y:200,ty:200,tilt:0,rocks:[],next:0,inv:0,tries:0,wall:0,key:0};
+const G=window.game={speed:1,scene:'title',time:0,hero,foe,race,ufo,cast,sp};
+let parts=[],props=[],tw=[],nums=[],shake=0,flash=0,flashC='#fff',pan=0,iris=0,hud=0,rays=0,dive=0,handHold=false,fire=false,fireT=0,zoomy=0,count='',lift=0;
 
 const tween=(d,fn,e=E.io)=>new Promise(res=>{fn(0);tw.push({t:0,d,fn,e,res})}), wait=d=>tween(d,()=>{});
 const kick=a=>shake=Math.max(shake,calm?a*.25:a), light=(a,c='#fff')=>{flash=calm?a*.35:a;flashC=c};
@@ -425,7 +430,7 @@ async function abduct(){
 }
 
 /* ---------- race ---------- */
-const LEN=22, KINDS={rock:[15,11],castle:[15,15],ball:[13,13],crab:[16,10],ring:[17,13],gull:[15,9]};
+const LEN=25, KINDS={rock:[15,11],castle:[15,15],ball:[13,13],crab:[16,10],ring:[17,13],gull:[15,9]};
 function jump(){race.buf=.13;race.hold=true}
 G.jump=jump;
 function drawOb(o){const x=o.x,y=GY()-o.y;
@@ -443,32 +448,83 @@ function spawn(){
 function raceStep(dt){
  const r=race;r.d+=r.v*dt;
  for(const o of r.obs)o.x-=(r.v+o.vx)*dt;r.obs=r.obs.filter(o=>o.x>-40);if(r.arch!==null)r.arch-=r.v*dt;
+ if(r.gap!==null){r.gap-=r.v*dt;if(r.on&&r.h<=0&&r.gap+6<hero.x){r.on=false;r.t=HALF;r.finish('fall');return}}
  // Jump physics: holding the tap floats a little higher.
  r.buf-=dt;if(r.buf>0&&r.h<=0&&r.on){r.vy=250;r.h=.01;r.buf=0;S.jump();burst(hero.x-6,GY(),5,['#ffe9c9'],{v:30})}
  if(r.h>0){r.vy-=(r.hold&&r.vy>0?680:900)*dt;r.h+=r.vy*dt;if(r.h<=0){r.h=0;r.vy=0;S.land();burst(hero.x,GY(),4,['#ffe9c9'],{v:25})}}
  const step=r.d*.16;hero.y=GY()-r.h-(r.h?0:Math.abs(sin(step))*2.2*Math.min(1,r.v/60));hero.rot=r.h?clamp(-r.vy/1400,-.16,.16):sin(step)*.05*Math.min(1,r.v/60);
  if(!r.on)return;
  r.t+=dt;r.v=lerp(141,211,r.t/LEN);r.inv-=dt;
- if(r.t<LEN-1.6){r.next-=dt;if(r.next<=0)spawn()}
+ if(r.t<LEN-1.6&&(r.crossed||r.t<HALF-1.8)){r.next-=dt;if(r.next<=0)spawn()}
+ if(!r.crossed&&r.gap===null&&r.t>=HALF-.8)r.gap=W+12;
  if(r.t>=LEN-1&&r.arch===null)r.arch=W+10;
  if(r.arch!==null&&r.arch<hero.x-8){r.on=false;r.finish(true);return}
  if(r.inv<=0)for(const o of r.obs){ // forgiving hit boxes
   if(o.x+3<hero.x+8&&o.x+o.w-3>hero.x-8&&o.y+2<r.h+27&&o.y+o.h-3>r.h){r.hearts--;r.inv=1.5;S.ow();kick(6);burst(hero.x,hero.y-14,14,['#fff','#ff8fb1','#ffd166'],{v:90});if(!r.hearts){r.on=false;r.finish(false)}break}}
 }
 async function runRace(){
- const r=race;hero.x=44;r.run=true;r.v=0;
+ const r=race;hero.x=44;r.run=true;r.v=0;let landed=false;
  for(;;){
-  r.obs=[];r.arch=null;r.hearts=3;r.next=1.1;r.inv=0;
-  hud=0;tween(.4,t=>hud=t);
-  if(!r.tries)await bigBtn('Tap to start the race');
-  for(const c of ['3','2','1']){count=c;S.cnt();await wait(.6)}count='GO!';S.cnt(1);tween(.7,()=>{}).then(()=>count='');
-  music('race');const won=await new Promise(res=>{r.finish=res;r.on=true;r.v=141});if(won)break;
+  r.obs=[];r.arch=null;r.gap=null;r.hearts=3;r.next=landed?.9:1.1;r.inv=0;
+  if(!landed){hud=0;tween(.4,t=>hud=t);
+   if(!r.tries)await bigBtn('Tap to start the race');
+   for(const c of ['3','2','1']){count=c;S.cnt();await wait(.6)}}
+  count='GO!';S.cnt(1);tween(.7,()=>{}).then(()=>count='');landed=false;
+  music('race');const end=await new Promise(res=>{r.finish=res;r.on=true;r.v=141});
+  if(end==='fall'){await space();r.crossed=true;r.run=true;landed=true;continue}
+  if(end)break;
   music(null);S.faint();const v=r.v;await tween(.9,t=>{r.v=v*(1-t);hero.sx=cos(t*PI*2)},E.out);hero.sx=1;r.tries++;
-  r.t=Math.floor(r.t/(LEN/3))*LEN/3;r.obs=[];
+  r.t=r.crossed?HALF:r.t<HALF/2?0:HALF/2;r.obs=[];r.gap=null;
   await bigBtn(r.t?'So close! Keep going from the checkpoint':'So close! Tap to try again');
  }
  music(null);light(.5);S.win();
  const v=r.v;await tween(1.6,t=>{r.v=v*(1-t);hero.x=lerp(44,72,t)},E.out);r.v=0;r.obs=[];r.arch=null;r.run=false;hero.rot=0;hero.y=GY();
+}
+
+/* ---------- space ---------- */
+const steer=e=>{const b=$('stage').getBoundingClientRect();sp.ty=clamp((e.clientY-b.top)/(b.width/W)-(H-H0),54,H0-26)};
+const rockArt=[0,1,2].map(n=>outlined(34,34,()=>{for(let y=-15;y<=15;y++){const q=15*Math.sqrt(1-(y/15.5)**2),a=Math.round(q*(.86+.14*sin(y*.7+n*2))),b=Math.round(q*(.86+.14*cos(y*.6+n*3)));R('#8a7f9c',17-a,17+y,a+b,1);R('#b5abc6',17-a,17+y,Math.round(a*.6),1);R('#5d5472',17+b-Math.round(b*.45),17+y,Math.round(b*.45),1)}
+ for(const [x,y,s] of [[11,10,3],[20,18,4],[12,22,2],[23,9,2]]){disc('#5d5472',x+n,y,s);disc('#73698a',x+n+1,y+1,s-1)}}));
+function spaceStep(dt){
+ sp.d+=dt*(sp.on?lerp(90,150,sp.t/FLY):60);
+ if(sp.on){
+  if(sp.key)sp.ty=clamp(sp.ty+sp.key*250*dt,54,H0-26);
+  const v=clamp((sp.ty-sp.y)*10,-290,290);sp.y+=v*dt;sp.tilt=lerp(sp.tilt,v/900,Math.min(1,dt*10));
+  sp.t+=dt;sp.inv-=dt;sp.next-=dt;
+  if(sp.next<=0&&sp.t<FLY-1.7){ // some asteroids aim at her, so sitting still never works
+   const s=rnd(.5,.95);sp.rocks.push({x:W+22,y:Math.random()<.42?sp.y+rnd(-14,8):rnd(46,H0-20),s,r:15*s,v:lerp(108,172,sp.t/FLY)*rnd(.9,1.15),w:rnd(-2,2),a:rnd(0,6),n:Math.random()*3|0});
+   sp.next=lerp(.66,.44,sp.t/FLY)*rnd(.85,1.2)+Math.min(.25,sp.tries*.08)}
+  if(sp.inv<=0)for(const o of sp.rocks)if(Math.hypot(o.x-sp.x,o.y-(sp.y-16))<o.r*.8+9||Math.hypot((o.x-sp.x)*.62,o.y-(sp.y+4))<o.r*.75+8){
+   o.x=-99;race.hearts--;sp.inv=1.5;S.ow();S.rock();kick(7);burst(sp.x+14,sp.y-8,20,['#b5abc6','#5d5472','#ffd166'],{v:110,g:0});
+   if(!race.hearts){sp.on=false;sp.finish(false)}break}
+  if(sp.on&&sp.t>=FLY){sp.on=false;sp.finish(true)}
+ }
+ for(const o of sp.rocks){o.x-=o.v*dt;o.a+=o.w*dt}sp.rocks=sp.rocks.filter(o=>o.x>-30);
+ if(sp.vis&&Math.random()<dt*28)parts.push({x:sp.x-27,y:sp.y+5+rnd(-2,2),vx:-90,vy:rnd(-12,12),g:0,l:.35,m:.35,c:['#ffd166','#ff7a4a','#fff3b0'][Math.random()*3|0],s:3});
+ if(sp.ride){const bob=sp.on?0:sin(G.time*3)*2;hero.x=sp.x-1;hero.y=sp.y+bob;hero.rot=sp.tilt}
+}
+async function space(){
+ const gy=GY();race.run=false;race.obs=[];music(null);
+ // A cartoon pause over the gap, then the drop.
+ count='!';S.cnt(1);hero.rot=0;await tween(.55,t=>{hero.y=gy-sin(Math.min(1,t*1.6)*PI)*7;hero.x=44+sin(t*40)*1.2},E.lin);count='';
+ S.fall();G.scene='dive';sp.vis=sp.run=true;sp.ride=false;sp.wall=0;sp.rocks=[];sp.tilt=0;const my=H0*.5;
+ await tween(1.8,t=>{dive=t;hero.y=lerp(gy,my-34,t);hero.rot=t*PI*4;sp.x=lerp(-70,48,E.out(t));sp.y=my+22*(1-t)});
+ hero.rot=0;await tween(.28,t=>hero.y=lerp(my-34,my,t),E.in);G.scene='space';dive=1;sp.y=sp.ty=my;sp.ride=true;S.rock();kick(4);light(.3,'#d8fff0');S.reveal();
+ for(;;){
+  await bigBtn(sp.tries?'So close! Tap to fly again':'Slide up and down to dodge! Tap to fly');
+  race.hearts=3;sp.t=0;sp.next=.5;sp.inv=0;sp.rocks=[];sp.ty=sp.y;S.zoom();music('space');
+  if(await new Promise(res=>{sp.finish=res;sp.on=true}))break;
+  music(null);S.faint();sp.tries++;const y=sp.y;await tween(1,t=>{sp.tilt=sin(t*PI*6)*.35*(1-t);sp.y=lerp(y,my,t)});sp.tilt=0;
+ }
+ // The asteroid wall rises, so the only way is up.
+ count='PULL UP!';S.big();kick(6);const y=sp.y,x=sp.x;
+ await tween(1.25,t=>{sp.wall=t;sp.y=lerp(y,H0*.33,t);sp.tilt=-.55*t});S.zoom();
+ race.gap=14;G.scene='dive';sp.rocks=[];await tween(1.5,t=>{dive=1-t;sp.x=lerp(x,60,t);sp.y=lerp(H0*.33,gy-74,t);sp.tilt=-.55*(1-t*t)});
+ count='';dive=0;G.scene='race';sp.wall=0;
+ const d=race.d;await tween(1.3,t=>{race.d=d+310*t;race.gap=14-310*t;sp.y=gy-74+sin(t*PI)*8});race.gap=null;
+ sp.ride=false;const hy=hero.y,hx=hero.x;S.leap();
+ await tween(.5,t=>{hero.x=lerp(hx,44,t);hero.y=lerp(hy,gy,t*t)-sin(t*PI)*16;hero.rot=t*PI*2},E.lin);hero.rot=0;hero.x=44;hero.y=gy;S.rock();kick(3);burst(44,gy,12,['#ffe9c9','#e3b27c'],{v:50});
+ S.zoom();const sx=sp.x,sy=sp.y;tween(.8,t=>{sp.x=lerp(sx,W+80,t);sp.y=sy-90*t;sp.tilt=-.4*t},E.in).then(()=>{sp.vis=sp.run=false});await wait(.35);
 }
 
 /* ---------- finale ---------- */
@@ -547,9 +603,29 @@ function drawRace(){
  for(let x=-(d%36);x<W;x+=36){R('#8a5636',x+4,gy-4,1,1);R('#8a5636',x+22,gy+11,1,1)}
  R('#7e4a3c',0,gy+15,W,6);R('#5f3440',0,gy+20,W,2);
  R('#e3b27c',0,gy+22,W,H0+200);R('#c99560',0,gy+22,W,2);for(let i=0;i<40;i++)R(i%2?'#cf9862':'#fbe0b2',((i*37-d*1.15)%220+220)%220-20,gy+29+(i*17)%Math.max(8,H0-gy-30),3,1);
+ if(race.gap!==null){const x=race.gap; // the crevasse, with stars far below
+  R('#120e33',x,gy-8,GAPW,H0+200);for(let i=0;i<26;i++)R(i%4?'#8f86d8':'#fff',x+10+(i*47)%(GAPW-20),gy+16+(i*29)%(H0-gy),1,1);
+  for(let y=gy-8,i=0;y<H0+60;y+=5,i++){const a=3+(i*7%5),b=3+(i*11%6);R('#5f3440',x,y,a,5);R('#7e4a3c',x,y,a-2,5);R('#5f3440',x+GAPW-b,y,b,5);R('#7e4a3c',x+GAPW-b+2,y,b-2,5)}
+  R('#7e4a3c',x-17,gy-18,3,18);R('#23264a',x-25,gy-33,19,16);R('#ffd166',x-24,gy-32,17,14);R('#23264a',x-17,gy-30,3,6);R('#23264a',x-17,gy-22,3,2)}
  if(race.arch!==null){const x=race.arch;for(const p of [x,x+30]){R('#23264a',p-1,gy-72,6,72);R('#fff',p,gy-72,4,72);for(let j=0;j<9;j++)R('#e2574c',p,gy-72+j*8,4,4)}R('#23264a',x-3,gy-86,40,17);for(let i=0;i<9;i++)for(let j=0;j<3;j++)R((i+j)%2?'#fff':'#23264a',x-1+i*4,gy-84+j*4.5,4,4.5)}
  race.obs.forEach(drawOb);
 }
+function drawSpace(){
+ ['#0b0a26','#120f38','#1a144a','#241a5c'].forEach((c,i)=>R(c,0,Math.floor(H0*i/4),W,Math.ceil(H0/4)+1));R('#241a5c',0,H0,W,200);if(dive===1)R('#0b0a26',0,-200,W,201);
+ for(let i=0;i<9;i++){const x=((i*71-sp.d*.12)%300+300)%300-60;R(i%2?'#3a2470':'#2a2a78',x,30+(i*83)%(H0-60),46,5);R(i%2?'#3a2470':'#2a2a78',x+9,25+(i*83)%(H0-60),24,5)}
+ const px=((150-sp.d*.1)%320+320)%320-50,py=H0*.24;disc('#c96a4a',px,Math.round(py),22);for(const [y,h] of [[-12,4],[-2,3],[8,5]])R('#e89a63',px-18,Math.round(py)+y,34,h);R('#f7d9a0',px-36,Math.round(py)+1,72,3);R('#a88a6a',px-30,Math.round(py)+4,60,1);
+ const qx=((60-sp.d*.17)%290+290)%290-40,qy=Math.round(H0*.78);disc('#3f9fae',qx,qy,12);disc('#7fd6d0',qx-3,qy-3,6);
+ for(let i=0;i<70;i++){const z=i%3,x=((i*53-sp.d*(.3+z*.5))%200+200)%200-10;R(z===2?'#fff':z?'#aeb7ee':'#6f6bb8',x,(i*37+11)%(H0+20),z===2?3:1,1)}
+ if(dive<1){const x=race.gap===null?14:race.gap;for(let i=-1;i<W/6+1;i++){const u=i*6;if(u+6<x||u>x+GAPW){R('#5f3440',u,-6,6,12+(i*7%9));R('#7e4a3c',u,-6,6,7+(i*5%5))}}}
+ for(const o of sp.rocks){g.save();g.translate(o.x,o.y);g.rotate(o.a);g.scale(o.s,o.s);g.drawImage(rockArt[o.n],-17,-17);g.restore()}
+ if(sp.wall)for(let i=0;i<30;i++){const s=1.1+(i*7%5)*.2,x=(i%6)*36+(i/6|0)%2*18-6,y=H0+40-sp.wall*(H0*.62)+(i/6|0)*34+(i*5%9);g.save();g.translate(x,y);g.rotate(i+G.time*.3*(i%2?1:-1));g.scale(s,s);g.drawImage(rockArt[i%3],-17,-17);g.restore()}
+}
+function drawShip(){ // a candy-red rocket sled with a string of lights
+ g.save();g.translate(sp.x,sp.y+(sp.on?0:sin(G.time*3)*2));g.rotate(sp.tilt);const f=6+sin(G.time*40)*3;
+ R('#ff7a4a',-31-f,2,f+4,7);R('#ffd166',-29-f*.6,4,f*.6+3,3);
+ g.fillStyle='#23264a';g.beginPath();g.moveTo(-26,-12);g.lineTo(-14,2);g.lineTo(-30,2);g.fill();g.fillStyle='#ffd166';g.beginPath();g.moveTo(-25,-9);g.lineTo(-17,1);g.lineTo(-28,1);g.fill();
+ R('#23264a',-30,-1,8,12);R('#8d97ad',-29,0,6,10);disc('#23264a',2,5,29,8);disc('#e2463f',2,5,28,7);disc('#ff9a86',4,1,22,2);disc('#a52a35',0,10,18,2);disc('#fff3b0',26,5,4,3);
+ for(let i=0;i<5;i++)disc(['#ffd166','#5fd3a6','#7ab8ff','#ff8fb1','#fff'][(i+Math.floor(G.time*5))%5],-15+i*9,6,2);g.restore()}
 const hillsT=off(360,60,()=>{g.drawImage(hills,0,0);g.globalCompositeOperation='source-in';R('#7d6fa8',0,0,360,60)});
 function spr(im,o,wim){if(!im||!o.vis)return;const w=im.width,h=im.height;g.save();g.translate(o.x,o.y-h*o.s/2);g.rotate(o.rot);g.scale(o.s*o.sx,o.s*o.sy);g.translate(0,(1/o.sy-1)*h/2);g.drawImage(o.fl?wim:im,-w/2,-h/2);g.restore()}
 function drawFoe(){if(!foe.vis)return;const im=foe.fl?foeW:(G.time%3.4<.13?foeB:foeA),h=58,vis=h*(1-foe.sink);g.save();g.globalAlpha=foe.a;g.translate(foe.x,foe.y);
@@ -571,6 +647,8 @@ function draw(){
   const y0=footF()-20;for(let i=0;i<40;i++){const y=y0+(i*7)%(H0-y0),x=((i*29+sin(G.time*1.4+i)*5)%W+W)%W;const onPad=((x-134)/44)**2+((y-footF())/11)**2<1||((x-46)/49)**2+((y-footB())/13)**2<1;if(!onPad)R(i%3?'#48b4d8':'#a9ecf5',x,y,4+i%5,1)}g.restore()}
  if(sc==='pan'){g.save();g.translate((1-pan)*W,0);drawRace();g.restore()}
  if(sc==='race'||sc==='win'||sc==='done')drawRace();
+ if(sc==='dive'){g.save();g.translate(0,-dive*H0);drawRace();g.restore();g.save();g.translate(0,(1-dive)*H0);drawSpace();g.restore()}
+ if(sc==='space')drawSpace();
  if(rays){g.save();g.beginPath();g.rect(0,-200,W,GY()+192);g.clip();g.translate(cast.pres.x,GY()-20);g.rotate(G.time*.25);g.globalAlpha=.3*rays;g.fillStyle='#fff3b0';for(let i=0;i<12;i++){g.rotate(PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(-16,-260);g.lineTo(16,-260);g.fill()}g.restore();}
  if(sc==='title'){const y=H*.52+sin(G.time*2)*4;g.globalAlpha=.35;disc('#0c1030',90,Math.round(H*.52+42),26,4);g.globalAlpha=1;g.save();g.translate(90,y);g.rotate(sin(G.time*2.4)*.05);g.drawImage(gift,-36,-36,72,72);g.restore();
   txt("KORI'S",90,H*.17-6,17,'#fffdf2','center','#23264a');txt('CHRISTMAS',90,H*.17+17,17,'#ffd166','center','#23264a');txt('ADVENTURE',90,H*.17+40,17,'#ffd166','center','#23264a')}
@@ -579,11 +657,12 @@ function draw(){
  if(props.length&&!hero.vis)props.forEach(p=>p.draw());
  if(sc==='race'||sc==='win'||sc==='done'){ // shadows pin everything to the deck
   const sd=(x,w,a)=>{g.globalAlpha=a;disc('#4a2638',x,GY()+1,Math.max(3,Math.round(w)),2);g.globalAlpha=1};
-  if(hero.vis){const up=clamp((GY()-hero.y)/110,0,1);sd(hero.x,34*hero.s*(1-up*.6),.42*(1-up*.6))}
+  if(hero.vis&&(race.gap===null||hero.x<race.gap+4||hero.x>race.gap+GAPW)){const up=clamp((GY()-hero.y)/110,0,1);sd(hero.x,34*hero.s*(1-up*.6),.42*(1-up*.6))}
   if(cast.pres.vis){const up=clamp((GY()-cast.pres.y)/60,0,1);sd(cast.pres.x,18*(1-up*.4),.42*(1-up))}}
  drawCast();
  if(ufo.beam>0)drawUfo();
- if(!(race.on&&race.inv>0&&Math.floor(G.time*9)%2)){const idle=sc==='battle'&&hero.sy===1?sin(G.time*2.6)*.012:0;hero.sy+=idle;spr(heroImg||gift,hero,heroWhite||gift);hero.sy-=idle}
+ if(sp.vis)drawShip();
+ if(!((race.on&&race.inv>0||sp.on&&sp.inv>0)&&Math.floor(G.time*9)%2)){const idle=sc==='battle'&&hero.sy===1?sin(G.time*2.6)*.012:0;hero.sy+=idle;spr(heroImg||gift,hero,heroWhite||gift);hero.sy-=idle}
  if(ufo.beam<=0)drawUfo();
  if(hero.vis)props.forEach(p=>p.draw());
  for(const p of parts){g.globalAlpha=clamp(p.l/p.m*1.6,0,1);R(p.c,p.x-p.s/2,p.y-p.s/2,p.s,p.s)}g.globalAlpha=1;
@@ -591,10 +670,10 @@ function draw(){
  g.restore();
  if(zoomy)for(let i=0;i<16;i++){g.globalAlpha=zoomy*.6;R('#fff',(i*53+G.time*-900)%260+130,(i*41)%H,40,1);g.globalAlpha=1}
  if(sc==='battle'&&hud){hpBox(-90+94*hud,26,FOE,foe.hp);hpBox(W+4-90*hud,footB()-22+H-H0,HERO,hero.hp)}
- if((sc==='race'||sc==='win')&&hud){const y=-20+30*hud;for(let i=0;i<3;i++){const c=i<race.hearts?'#ff4f64':'#5b5f86',x=8+i*13;R('#23264a',x-1,y,11,6);R('#23264a',x+1,y+5,7,4);R(c,x,y+1,4,4);R(c,x+5,y+1,4,4);R(c,x,y+3,9,2);R(c,x+2,y+5,5,2);R(c,x+4,y+7,1,1)}
-  R('#23264a',52,y,98,8);R('#fffdf2',53,y+1,96,6);const q=clamp(race.t/LEN,0,1);R('#ff9f5a',53,y+1,96*q,6);R('#23264a',53+32,y+1,1,6);R('#23264a',53+64,y+1,1,6);
+ if(['race','win','dive','space'].includes(sc)&&hud){const y=-20+30*hud;for(let i=0;i<3;i++){const c=i<race.hearts?'#ff4f64':'#5b5f86',x=8+i*13;R('#23264a',x-1,y,11,6);R('#23264a',x+1,y+5,7,4);R(c,x,y+1,4,4);R(c,x+5,y+1,4,4);R(c,x,y+3,9,2);R(c,x+2,y+5,5,2);R(c,x+4,y+7,1,1)}
+  R('#23264a',52,y,98,8);R('#fffdf2',53,y+1,96,6);const all=LEN+FLY,q=clamp((race.crossed?race.t+FLY:race.t+sp.t)/all,0,1);R('#ff9f5a',53,y+1,96*q,6);R('#23264a',53+96*HALF/all,y+1,1,6);R('#23264a',53+96*(HALF+FLY)/all,y+1,1,6);
   if(race.run&&race.t<3.2&&!race.tries)txt('Tap to jump!',90,y+26,8,'#fff','center','#23264a')}
- if(count)txt(count,90,H*.33,count.length>1?26:34,'#ffd166','center','#23264a');
+ if(count)txt(count,90,H*.33,count.length>3?19:count.length>1?26:34,'#ffd166','center','#23264a');
  if(iris>0){const n=9,s=W/n;g.fillStyle='#0c1030';for(let a=0;a<=n;a++)for(let b=0;b<=Math.ceil(H/s);b++){const q=clamp(iris*2-(a+b)/(n+H/s),0,1)*s*1.05;if(q>0){g.beginPath();g.moveTo(a*s,b*s-q);g.lineTo(a*s+q,b*s);g.lineTo(a*s,b*s+q);g.lineTo(a*s-q,b*s);g.fill()}}}
  if(flash>.01){g.globalAlpha=Math.min(1,flash);R(flashC,0,0,W,H);g.globalAlpha=1}
 }
@@ -608,7 +687,7 @@ function step(dt){
  // Low-health alarm until the knockout.
  if(G.scene==='battle'&&hero.hp<12&&foe.hp>1&&beeps<3&&(alarm-=dt)<=0){alarm=.9;beeps++;tone(740,.12,{v:.1,type:'triangle'})}
  for(const h of cast.hearts){h.y-=22*dt;h.l-=dt*.6}cast.hearts=cast.hearts.filter(h=>h.l>0);
- if(race.run)raceStep(dt);
+ if(race.run)raceStep(dt);if(sp.run)spaceStep(dt);
  if(fire&&(fireT-=dt)<=0){fireT=rnd(.5,1);const c=['#ffd166','#ff6b6b','#5fd3a6','#7ab8ff','#ff8fb1'][Math.random()*5|0];burst(rnd(20,160),rnd(30,GY()*.55),30,[c,'#fff'],{v:85,g:60,l:1.2,s:2.5});if(G.scene!=='done')S.pop()}
 }
 let last=0,alarm=0,beeps=0;
@@ -616,10 +695,12 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;for(let i=0;i<G.
 addEventListener('resize',size);
 
 /* ---------- input ---------- */
-$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();if(race.on)jump();else if(skip)skip()});
+$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();if(sp.on)steer(e);else if(race.on)jump();else if(skip)skip()});
+$('stage').addEventListener('pointermove',e=>{if(sp.on)steer(e)});
 for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>race.hold=false);
-addEventListener('keydown',e=>{if(!['Space','ArrowUp'].includes(e.code)||e.target.closest?.('button'))return;e.preventDefault();if(!e.repeat){if(race.on)jump();else if(skip)skip()}});
-addEventListener('keyup',()=>race.hold=false);
+addEventListener('keydown',e=>{if(sp.on&&/^Arrow(Up|Down)$/.test(e.code)){sp.key=e.code==='ArrowUp'?-1:1;e.preventDefault();return}if(!['Space','ArrowUp'].includes(e.code)||e.target.closest?.('button'))return;e.preventDefault();if(!e.repeat){if(race.on)jump();else if(skip)skip()}});
+addEventListener('keyup',()=>{race.hold=false;sp.key=0});
+G.raceOnly=async()=>{$('big').hidden=true;await ready;G.scene='race';foe.vis=box.vis=false;hero.vis=true;hero.s=.5;hero.x=44;hero.y=GY();await runRace();await finale()}; // for testing
 addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- go ---------- */
