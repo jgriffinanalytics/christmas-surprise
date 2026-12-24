@@ -98,6 +98,8 @@ const TUNES={
  'A4 . C5 E5 . D5 C5 B4 C5 . A4 F4 . A4 C5 . B4 . D5 G5 . F5 D5 B4 G#4 . B4 E5 D5 . B4 G#4 E5 . A5 . G5 E5 C5 D5 F5 E5 C5 . A4 . C5 F5 D5 . F5 A5 . G5 F5 D5 E5 . G#5 . B5 . . .'},
  race:{bpm:158,roots:['F2','Bb2','C3','F2','D2','Bb2','C3','F2'],thirds:[4,4,4,4,3,4,4,4],mel:
  'C5 . A4 C5 F5 . C5 . D5 . Bb4 D5 F5 D5 . . E5 . C5 E5 G5 . E5 . F5 E5 C5 A4 . . C5 . D5 . F5 D5 A4 . D5 . Bb4 C5 D5 F5 . D5 . . E5 D5 C5 . G4 . C5 . F5 . . . C5 D5 E5 .'},
+ love:{bpm:92,roots:['F2','A2','Bb2','C3'],thirds:[4,3,4,4],mel:
+ 'C5 . . F5 E5 . C5 . E5 . . C5 A4 . . . D5 . . F5 A5 . G5 F5 G5 . E5 . C5 . . .'},
  win:{bpm:112,roots:['F2','D2','Bb2','C3'],thirds:[4,3,4,4],mel:
  'A4 . C5 . F5 . E5 C5 D5 . . A4 F4 . A4 . Bb4 . D5 . F5 . D5 Bb4 C5 . E5 . G5 . . .'}
 };
@@ -167,12 +169,61 @@ const mkFoe=blink=>off(60,58,()=>{
  R('#0d2722',13,39,26,6);for(let i=0;i<5;i++)R('#fff6c9',15+i*5,42-i%2,3,4);
 });
 const foeA=mkFoe(0),foeB=mkFoe(1),white=im=>off(im.width,im.height,()=>{g.drawImage(im,0,0);g.globalCompositeOperation='source-in';R('#fff',0,0,99,99)}),foeW=white(foeA);
-const trophy=off(34,38,()=>{const o='#5b3410',a='#ffd23f',b='#e09a1f',c='#fff3b0';
- R(o,1,5,32,13);R('#0000',0,0,0,0);R(a,2,6,30,3);R(a,2,6,3,10);R(a,29,6,3,10);R(a,2,14,30,3);g.clearRect(5,9,3,5);g.clearRect(26,9,3,5);
- for(let j=0;j<22;j++){const w=j<12?11:11-Math.round((j-12)*.9);R(o,17-w-1,2+j,w*2+2,1);R(a,17-w,2+j,w*2,1);R(b,17+Math.round(w*.4),2+j,Math.round(w*.6),1);R(c,17-w+2,2+j,2,1)}
- R(o,5,1,24,2);R(c,7,2,20,1);R(o,14,24,6,6);R(a,15,24,3,6);R(o,7,29,20,8);R('#8a4b22',8,30,18,6);R(a,12,32,10,2);
- R('#fff',16,8,2,8);R('#fff',13,11,8,2)});
+// The final present, in two pieces so the lid can fly off.
+const presBase=off(30,20,()=>{const o='#23264a';R(o,1,0,28,20);R('#2f9b62',2,1,26,18);R('#1f7549',21,1,7,18);R('#5cc78a',2,1,2,18);R('#ffd166',12,1,6,18);R('#e0a63c',16,1,2,18);R('#174f35',2,1,26,2)}),
+presLid=off(34,18,()=>{const o='#23264a';R(o,0,9,34,9);R('#3fb277',1,10,32,7);R('#1f7549',1,15,32,2);R('#8be0ae',1,10,32,1);R('#ffd166',14,10,6,7);
+ R(o,6,1,11,9);R(o,17,1,11,9);R('#ffd166',7,2,9,7);R('#ffd166',18,2,9,7);R('#c98a2b',10,4,4,3);R('#c98a2b',20,4,4,3);R(o,14,4,6,6);R('#fff0a8',15,5,4,4)});
+const outlined=(w,h,fn)=>{const c=off(w,h,fn),k=off(w,h,()=>{g.drawImage(c,0,0);g.globalCompositeOperation='source-in';R('#23264a',0,0,w,h)});return off(w,h,()=>{for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(k,x,y);g.drawImage(c,0,0)})};
+const mistle=outlined(30,30,()=>{R('#d8323c',11,3,8,3);R('#d8323c',8,1,4,6);R('#d8323c',18,1,4,6);R('#a81f30',14,3,2,4);
+ for(const [x,y,w,h] of [[13,6,4,8],[7,9,6,5],[17,9,6,5],[4,13,6,6],[20,13,6,6],[10,13,4,10],[16,13,4,10],[3,18,4,5],[23,18,4,5],[11,22,2,4],[17,22,2,4]]){R('#3a9a55',x,y,w,h);R('#74cf7f',x,y,Math.max(1,w>>1),2)}
+ for(const [x,y] of [[7,13],[20,13],[13,19]]){R('#1f6b3c',x-1,y-1,5,5);R('#fff',x,y,3,3);R('#cfd8ee',x+2,y+2,1,1)}});
 
+/* The two of them, one unit per inch: he is 72 tall, she is 70. */
+const HIM={h:72,skin:'#e8ac88',sh:'#c98a69',top:'#2b2d3a',topS:'#1b1c27',topL:'#454859',leg:'#3f5b8c',legS:'#2f4569',shoe:'#f4f1ea'},
+HER={h:70,skin:'#f6c09d',sh:'#dc9877',top:'#fffaf2',topS:'#ddd8e4',topL:'#ffffff',leg:'#7fa6d6',legS:'#5f86b8',shoe:'#fffaf2',her:1};
+const headHim=shut=>outlined(30,36,()=>{const s=HIM.skin,d=HIM.sh,a='#6f4c35',b='#4b3223',c='#9a7350';
+ R(s,9,9,12,14);R(s,10,23,10,2);R(s,21,14,2,4);R(d,21,17,1,1);R(d,10,21,11,2);R(d,11,23,9,1);
+ R(a,8,2,11,4);R(a,5,4,17,6);R(a,3,7,7,9);R(a,2,9,3,5);R(a,4,15,5,4);R(a,20,6,4,4);R(a,12,1,4,2);
+ R(a,12,9,3,2);R(a,17,9,2,2);R(a,21,9,2,2);R(b,4,14,3,4);R(b,8,10,2,6);R(b,3,11,2,2);
+ for(const [x,y,w] of [[8,3,4],[14,3,3],[5,6,3],[11,6,4],[17,6,4],[4,9,2],[20,7,2]])R(c,x,y,w,1);for(const [x,y] of [[10,5],[16,5],[7,8],[14,8],[19,8]])R(b,x,y,1,3);
+ R(s,8,15,3,5);R(d,9,16,1,3);R(b,16,11,5,1);
+ if(shut)R(b,16,15,4,1);else{R('#fff',16,13,3,3);R('#38221a',18,13,2,3)}
+ R('#b5625a',17,20,4,1)});
+const headHer=shut=>outlined(30,36,()=>{const s=HER.skin,a='#d9995a',b='#ad6d3a',c='#f5c886';
+ R(b,4,8,8,24);R(s,9,8,12,14);R(s,10,22,10,2);R(s,21,14,1,3);
+ R(a,8,2,11,3);R(a,5,4,16,5);R(a,3,7,7,10);R(a,2,14,8,8);R(a,3,21,7,7);R(a,2,26,7,5);R(a,19,6,3,4);R(a,9,8,4,3);
+ R(a,9,18,2,9);for(const [x,y,h] of [[5,8,9],[4,17,6],[6,23,7],[8,13,6]])R(c,x,y,1,h);for(const [x,y,w] of [[9,3,6],[7,5,5],[15,5,5]])R(c,x,y,w,1);R(b,9,10,1,8);R(b,7,17,1,6);R(b,3,24,1,4);
+ R('#8a5a38',16,11,4,1);if(shut){R('#5a3524',16,15,4,1);R('#5a3524',20,14,1,1)}else{R('#fff',16,13,3,3);R('#33251f',18,13,2,3);R('#5a3524',15,12,5,1)}
+ R('#f0917f',14,17,4,2);R('#c2525a',17,20,3,1);R('#c2525a',16,19,1,1);R('#ffd166',10,20,1,2)});
+for(const [p,f] of [[HIM,headHim],[HER,headHer]])p.heads=[f(0),f(1)];
+const mkP=(k,x)=>({k,x,dir:-1,step:0,stride:0,lean:0,arm:0,arm2:0,shut:0,nod:0,hop:0});
+const cast={on:false,him:mkP(HIM,220),her:mkP(HER,250),pres:{x:0,y:0,vis:false,lid:0,rot:0,open:false},mis:{y:-60,vis:false},hearts:[]};
+function limb(x,y,rot,len,w,parts){g.save();g.translate(x,y);g.rotate(-rot);R('#23264a',-w/2-1,-1,w+2,len+2);let a=0;for(const [c,n] of parts){R(c,-w/2,a,w,n);a+=n}g.restore()}
+function person(p,layer){
+ const k=p.k,L=k.h-43,bob=Math.abs(cos(p.step))*p.stride*2.2,arm=k.her?[[k.skin,22]]:[[k.top,8],[k.skin,14]],armS=k.her?[[k.sh,22]]:[[k.topS,8],[k.sh,14]];
+ g.save();g.translate(p.x,GY()-bob+p.stride*2.2-p.hop);g.scale(p.dir,1);
+ for(const q of [1,0]){const s=sin(p.step+q*PI)*p.stride*.5;g.save();g.translate(q?2:-1,-L);g.rotate(-s);R('#23264a',-4,-2,8,L+2);R(q?k.legS:k.leg,-3,-2,6,L-2);R('#23264a',-4,L-5,11,5);R(k.shoe,-3,L-4,9,3);g.restore()}
+ g.translate(0,-L);g.rotate(p.lean);
+ const sw=sin(p.step)*p.stride*.45;
+ limb(1,-21,p.arm2-(handHold&&!k.her?0:sw),22,4,armS);
+ R(k.sh,-3,-26,6,5);
+ if(k.her){R('#23264a',-7,-20,14,22);R(k.top,-6,-19,12,20);R(k.topS,-6,-19,3,20);R(k.skin,-6,-22,12,4);R('#23264a',-7,-22,1,3);R('#23264a',6,-22,1,3);R(k.top,-4,-23,2,5);R(k.top,3,-23,2,5);R('#ffd166',5,-18,1,2);R(k.topS,-6,-6,12,1)}
+ else{R('#23264a',-8,-24,16,26);R(k.top,-7,-23,14,24);R(k.topS,-7,-23,3,24);R(k.topL,4,-20,2,14);R(k.sh,-2,-24,6,2)}
+ g.save();g.translate(0,-22);g.rotate(p.nod);g.drawImage(k.heads[p.shut?1:0],-14,-22-(k.her?0:1));g.restore();
+ limb(-1,-20,p.arm+(handHold&&k.her?0:sw),22,4,arm);
+ g.restore();
+}
+const heart=(x,y,s,c)=>{for(const [a,b,w,h] of [[0,1,3,3],[4,1,3,3],[0,2,7,2],[1,4,5,1],[2,5,3,1],[3,6,1,1]])R(c,x+(a-3.5)*s,y+(b-3)*s,w*s,h*s)};
+function drawCast(){
+ if(!cast.on)return;const {him,her,pres:q,mis:m}=cast,gy=GY();
+ g.globalAlpha=.25;for(const p of [him,her])R('#23264a',p.x-10,gy-1,20,3);g.globalAlpha=1;
+ person(her);person(him);
+ if(q.vis){g.save();g.translate(q.x,q.y);g.rotate(q.rot);
+  if(q.open){g.globalAlpha=.9;R('#fff3b0',-11,-23,22,5);g.globalAlpha=1}
+  g.drawImage(presBase,-15,-20);g.save();g.translate(q.lid*46,-18-sin(Math.min(1,q.lid)*PI*.8)*60-(q.lid?2:0));g.rotate(q.lid*5);if(q.lid<1)g.drawImage(presLid,-17,-15);g.restore();g.restore()}
+ if(m.vis){const x=130+sin(G.time*2)*1.5;R('#d8323c',x-.5,-20,1,m.y+22);g.drawImage(mistle,x-15,m.y)}
+ for(const h of cast.hearts){g.globalAlpha=clamp(h.l*1.5,0,1);heart(h.x+sin(h.l*5+h.p)*4,h.y,h.s,h.c);g.globalAlpha=1}
+}
 // Shuckle's Santa hat is drawn onto his picture once, so it follows every spin, jump and UFO ride.
 const HATUP=14, wearHat=s=>{
  const w=s.naturalWidth,h=s.naturalHeight+HATUP,cx=43,b=HATUP+4; // middle of his head, middle of the brim
@@ -193,10 +244,10 @@ const HATUP=14, wearHat=s=>{
  return off(w,h,()=>{g.drawImage(s,0,HATUP);for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(ink,x,y);g.drawImage(hat,0,0)});
 };
 const hero={x:46,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100}, foe={x:240,y:0,s:1,sx:1,sy:1,rot:0,vis:false,fl:0,hp:100,a:1,sink:0};
-const ufo={x:-60,y:60,vis:false,beam:0,tilt:0}, box={x:46,y:-40,vis:false,rot:0,s:1.5}, cup={x:128,y:-60,vis:false};
+const ufo={x:-60,y:60,vis:false,beam:0,tilt:0}, box={x:46,y:-40,vis:false,rot:0,s:1.5};
 const race={on:false,run:false,t:0,v:96,d:0,h:0,vy:0,hold:false,buf:0,hearts:3,inv:0,obs:[],next:1.4,tries:0,arch:null,last:''};
-const G=window.game={speed:1,scene:'title',time:0,hero,foe,race,ufo};
-let parts=[],props=[],tw=[],nums=[],shake=0,flash=0,flashC='#fff',pan=0,iris=0,hud=0,rays=0,fire=false,fireT=0,zoomy=0,count='',lift=0;
+const G=window.game={speed:1,scene:'title',time:0,hero,foe,race,ufo,cast};
+let parts=[],props=[],tw=[],nums=[],shake=0,flash=0,flashC='#fff',pan=0,iris=0,hud=0,rays=0,handHold=false,fire=false,fireT=0,zoomy=0,count='',lift=0;
 
 const tween=(d,fn,e=E.io)=>new Promise(res=>{fn(0);tw.push({t:0,d,fn,e,res})}), wait=d=>tween(d,()=>{});
 const kick=a=>shake=Math.max(shake,calm?a*.25:a), light=(a,c='#fff')=>{flash=calm?a*.35:a;flashC=c};
@@ -377,18 +428,59 @@ async function runRace(){
 }
 
 /* ---------- finale ---------- */
+const love=(x,y,n)=>{for(let i=0;i<n;i++)cast.hearts.push({x:x+rnd(-14,14),y:y+rnd(-6,6),l:rnd(.8,1.5),p:rnd(0,6),s:rnd(.8,1.7),c:['#ff4f7b','#ff8fb1','#e2334f'][i%3]})};
+async function walk(moves,d){ // moves: [person, to]
+ const from=moves.map(([p])=>p.x),steps=moves.map(([p,to])=>Math.abs(to-p.x)/7.5),s0=moves.map(([p])=>p.step);let n=0;
+ await tween(d,t=>{moves.forEach(([p,to],i)=>{p.x=lerp(from[i],to,t);p.step=s0[i]+steps[i]*t;p.stride=Math.min(1,t*9,(1-t)*9)});if((t*steps[0]/PI|0)>n){n++;tone(150,.04,{to:90,v:.07,type:'triangle'})}},E.lin);
+ moves.forEach(([p])=>{p.stride=0;p.step=0});
+}
+async function turn(p,dir){await tween(.12,()=>{});p.dir=dir;S.blip()}
 async function finale(){
- G.scene='win';tween(.4,t=>hud=1-t);tween(.9,t=>rays=t);cup.vis=true;S.fall();
- await tween(.9,t=>{cup.y=lerp(-50,GY(),t)},E.in);S.trophy();kick(5);light(.6,'#fff3b0');burst(cup.x,GY()-20,50,['#ffd23f','#fff3b0','#fff'],{v:130,up:30,s:3});
- fire=true;tween(.5,t=>hero.s=lerp(.5,.8,t),E.back);music('win');
- for(let i=0;i<3;i++){await tween(.38,t=>hero.y=GY()-sin(t*PI)*18,E.lin);S.land()}
- await wait(.3);await bigBtn('Tap to win your prize');
- S.reveal();light(.6);burst(W/2,H*.6,80,['#ffd166','#e2574c','#5fd3a6','#fff','#7ab8ff'],{v:190,up:60,s:3.5,l:1.8});
- $('panel').classList.add('final');$('panel').style.height='auto';$('panel').style.minHeight='160px';tween(.6,t=>lift=t*34);panel(true);await type(FINAL);
+ const {him,her,pres,mis}=cast,gy=GY();G.scene='win';tween(.4,t=>hud=1-t);
+ fire=true;music('win');const hx=hero.x;tween(.9,t=>{hero.x=lerp(hx,38,t);hero.s=lerp(.5,.7,t);lift=34*t});
+ for(let i=0;i<3;i++){await tween(.36,t=>hero.y=gy-sin(t*PI)*16,E.lin);S.land()}
+ // They walk in from the right, him carrying the present.
+ cast.on=true;him.x=212;her.x=244;him.arm=him.arm2=1.25;pres.vis=true;
+ let carry=true;const hold=()=>{if(carry){pres.x=him.x-26;pres.y=gy-34-Math.abs(cos(him.step))*him.stride*2}};
+ const h=prop(hold);
+ await walk([[him,114],[her,146]],2.9);fire=false;
+ await say('Look who it is! And they brought a present!',1);panel(false);
+ carry=false;h();const px=pres.x,py=pres.y;
+ await tween(.7,t=>{him.lean=.42*t;him.arm=him.arm2=lerp(1.25,.75,t);pres.x=lerp(px,84,t);pres.y=lerp(py,gy,t)});S.rock();burst(84,gy,8,['#f0c083','#fff'],{v:35});
+ await tween(.5,t=>{him.lean=.42*(1-t);him.arm=him.arm2=.75*(1-t)});
+ tween(.3,t=>hero.y=gy-sin(t*PI)*10,E.lin);await wait(.35);
+ await turn(him,1);await wait(.15);await turn(her,1);await wait(.55);
+ // Mistletoe.
+ music(null);mis.vis=true;S.reveal();await tween(1.1,t=>mis.y=lerp(-50,gy-114,t),E.back);
+ await tween(.3,t=>him.nod=her.nod=-.24*t);
+ await say("What's that? A mistletoe?",1.2);panel(false);
+ music('love');await turn(her,-1);await tween(.35,t=>him.nod=her.nod=-.24*(1-t));await wait(.4);love(130,gy-78,3);
+ await walk([[him,119.5],[her,140.5]],.7);
+ await tween(.3,t=>{him.arm=.75*t;her.arm=.75*t;him.arm2=.5*t;her.arm2=.5*t});await wait(.25);
+ him.shut=her.shut=1;await tween(.65,t=>{him.lean=.075*t;her.lean=.06*t;him.nod=.05*t;her.nod=-.06*t});
+ tone(900,.09,{to:1500,v:.12,type:'sine'});S.reveal();light(.3,'#ffd3e0');love(130,gy-68,12);
+ for(let i=0;i<5;i++){await wait(.34);love(130,gy-70,4)}
+ await tween(.55,t=>{const q=1-t;him.lean=.075*q;her.lean=.06*q;him.nod=.05*q;her.nod=-.06*q;him.arm=her.arm=.75*q;him.arm2=her.arm2=.5*q});him.shut=her.shut=0;await wait(.5);
+ // Hand in hand, off to the right.
+ await turn(her,1);await walk([[him,117],[her,143]],.4);
+ await tween(.35,t=>{him.arm2=.62*t;her.arm=-.62*t});love(130,gy-34,3);await wait(.3);
+ tween(.8,t=>mis.y=lerp(gy-114,-60,t),E.in).then(()=>mis.vis=false);
+ handHold=true;await walk([[him,212],[her,238]],3.4);handHold=false;him.x=her.x=400;
+ // Now it is her turn.
+ S.shake();tween(.5,t=>pres.rot=sin(t*PI*4)*.12*(1-t),E.lin);
+ const wig=setInterval(()=>{S.shake();tween(.5,t=>{pres.rot=sin(t*PI*4)*.12*(1-t);hero.y=gy-sin(t*PI)*7},E.lin)},1700);
+ await bigBtn('Tap to open your present');clearInterval(wig);
+ for(let i=0;i<2;i++){S.shake();await tween(.3,t=>pres.rot=sin(t*PI*4)*.2*(1-t),E.lin)}pres.rot=0;
+ pres.open=true;S.big();S.trophy();kick(6);light(.9,'#fff3b0');burst(84,gy-20,90,['#ffd166','#e2574c','#5fd3a6','#fff','#7ab8ff'],{v:190,up:80,s:3.5,l:1.8});
+ tween(.9,t=>rays=t);tween(.9,t=>pres.lid=t,E.lin);music('win');fire=true;
+ await tween(.4,t=>hero.y=gy-sin(t*PI)*20,E.lin);await wait(.5);
+ $('panel').classList.add('final');$('panel').style.height='auto';$('panel').style.minHeight='160px';panel(true);await type(FINAL);
  const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
  $('acts').replaceChildren(mk('Hint',e=>{S.tap();const h=e.target.textContent==='Hint';$('msg').textContent=h?HINT:FINAL;$('msg').setAttribute('aria-label',h?HINT:FINAL);e.target.textContent=h?'Back':'Hint'}),mk('Play again',()=>location.reload()));
  G.scene='done';
 }
+G.finale=async()=>{ // jump straight to the ending, for testing
+ $('big').hidden=true;await ready;G.scene='race';foe.vis=box.vis=false;hero.vis=true;hero.s=.5;hero.x=72;hero.y=GY();race.t=LEN;pan=0;await finale()};
 
 /* ---------- drawing ---------- */
 const mix=(a,b,t)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),x=p(a),y=p(b);return`rgb(${x.map((v,i)=>Math.round(lerp(v,y[i],t)))})`};
@@ -431,13 +523,13 @@ function draw(){
   const y0=footF()-20;for(let i=0;i<40;i++){const y=y0+(i*7)%(H-y0),x=((i*29+sin(G.time*1.4+i)*5)%W+W)%W;const onPad=((x-134)/44)**2+((y-footF())/11)**2<1||((x-46)/49)**2+((y-footB())/13)**2<1;if(!onPad)R(i%3?'#48b4d8':'#a9ecf5',x,y,4+i%5,1)}g.restore()}
  if(sc==='pan'){g.save();g.translate((1-pan)*W,0);drawRace();g.restore()}
  if(sc==='race'||sc==='win'||sc==='done')drawRace();
- if(rays){g.save();g.translate(100,GY()-24);g.rotate(G.time*.25);g.globalAlpha=.3*rays;g.fillStyle='#fff3b0';for(let i=0;i<12;i++){g.rotate(PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(-16,-260);g.lineTo(16,-260);g.fill()}g.restore();R('#5f3440',0,GY(),W,0)}
+ if(rays){g.save();g.translate(cast.pres.x,GY()-20);g.rotate(G.time*.25);g.globalAlpha=.3*rays;g.fillStyle='#fff3b0';for(let i=0;i<12;i++){g.rotate(PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(-16,-260);g.lineTo(16,-260);g.fill()}g.restore();R('#5f3440',0,GY(),W,0)}
  if(sc==='title'){const y=H*.52+sin(G.time*2)*4;g.globalAlpha=.35;disc('#0c1030',90,Math.round(H*.52+42),26,4);g.globalAlpha=1;g.save();g.translate(90,y);g.rotate(sin(G.time*2.4)*.05);g.drawImage(gift,-36,-36,72,72);g.restore();
   txt("KORI & SHUCKLE'S",90,H*.17,10,'#fffdf2','center','#23264a');txt('CHRISTMAS',90,H*.17+17,17,'#ffd166','center','#23264a');txt('ADVENTURE',90,H*.17+40,17,'#ffd166','center','#23264a')}
  drawFoe();
  if(box.vis){g.save();g.translate(box.x,box.y);g.rotate(box.rot);g.scale(box.s,box.s);g.drawImage(gift,-12,-24);g.restore()}
  if(props.length&&!hero.vis)props.forEach(p=>p.draw());
- if(cup.vis)g.drawImage(trophy,cup.x-20,cup.y-46,41,46);
+ drawCast();
  if(ufo.beam>0)drawUfo();
  if(!(race.on&&race.inv>0&&Math.floor(G.time*9)%2)){const idle=sc==='battle'&&hero.sy===1?sin(G.time*2.6)*.012:0;hero.sy+=idle;spr(heroImg||gift,hero,heroWhite||gift);hero.sy-=idle}
  if(ufo.beam<=0)drawUfo();
@@ -463,6 +555,7 @@ function step(dt){
  for(const n of nums)n.t+=dt;nums=nums.filter(n=>n.t<1);
  // Low-health alarm until the knockout.
  if(G.scene==='battle'&&hero.hp<12&&foe.hp>1&&(alarm-=dt)<=0){alarm=.75;tone(880,.1,{v:.08});tone(700,.1,{v:.08,at:.13})}
+ for(const h of cast.hearts){h.y-=22*dt;h.l-=dt*.6}cast.hearts=cast.hearts.filter(h=>h.l>0);
  if(race.run)raceStep(dt);
  if(fire&&(fireT-=dt)<=0){fireT=rnd(.5,1);const c=['#ffd166','#ff6b6b','#5fd3a6','#7ab8ff','#ff8fb1'][Math.random()*5|0];burst(rnd(20,160),rnd(30,GY()*.55),30,[c,'#fff'],{v:85,g:60,l:1.2,s:2.5});if(G.scene!=='done')S.pop()}
 }
